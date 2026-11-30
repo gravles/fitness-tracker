@@ -1,6 +1,6 @@
 'use client';
 
-import { X, Sparkles, Rocket, Zap, Bug, Dumbbell, Brain, Smartphone, Calendar, Bell, Sun, Moon, Dna, Apple, BarChart2, BookOpen } from 'lucide-react';
+import { X, Sparkles, Rocket, Zap, Bug, Dumbbell, Brain, Smartphone, Calendar, Bell, Sun, Moon, Dna, Apple, BarChart2, BookOpen, LayoutGrid, Gauge, Watch, Users, Pill, Bot, Languages, FileText } from 'lucide-react';
 import { Modal } from './ui/Modal';
 
 interface ChangelogModalProps {
@@ -12,6 +12,20 @@ export function ChangelogModal({ isOpen, onClose }: ChangelogModalProps) {
     if (!isOpen) return null;
 
     const changes = [
+        {
+            version: "v3.0 — Kinetic",
+            date: "Nov 30, 2026",
+            features: [
+                { icon: <LayoutGrid className="w-4 h-4" style={{ color: 'var(--color-gold)' }} />, text: "Life Logger is now Kinetic: new look, bento Home, floating nav with a quick-capture + button, and an all-in-one Eat tab." },
+                { icon: <Gauge className="w-4 h-4" style={{ color: 'var(--color-primary)' }} />, text: "Daily readiness score with a morning check-in (sleep, energy, drinks) and a per-factor breakdown." },
+                { icon: <Watch className="w-4 h-4 text-[var(--color-success)]" />, text: "Wear OS companion app (Android): live workouts, voice set and food logging, tiles and complications. Health Connect sleep, steps and resting HR sync." },
+                { icon: <Users className="w-4 h-4" style={{ color: 'var(--color-gold)' }} />, text: "Workout Partners: shared progress, nudges, group challenges, and sharing meals or workouts you did together." },
+                { icon: <Pill className="w-4 h-4" style={{ color: 'var(--color-primary)' }} />, text: "Supplements & meds tracking with schedules, dose reminders and adherence history." },
+                { icon: <Bot className="w-4 h-4 text-[var(--color-success)]" />, text: "Claude AI Connector: Claude can log for you and plan your workouts and meals, with progressive-overload suggestions." },
+                { icon: <FileText className="w-4 h-4" style={{ color: 'var(--color-gold)' }} />, text: "Menu scanner accepts PDF menus. Set-by-set workout autosave and editing. Starting-weight reset in Settings." },
+                { icon: <Languages className="w-4 h-4" style={{ color: 'var(--color-primary)' }} />, text: "English / French language toggle in Settings." },
+            ]
+        },
         {
             version: "v2.0 — Native Apps & Calendar",
             date: "May 24, 2026",
