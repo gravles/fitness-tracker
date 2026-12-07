@@ -1,6 +1,6 @@
 'use client';
 
-import { X, Sparkles, Rocket, Zap, Bug, Dumbbell, Brain, Smartphone, Calendar, Bell, Sun, Moon, Dna, Apple, BarChart2, BookOpen } from 'lucide-react';
+import { X, Sparkles, Rocket, Zap, Bug, Dumbbell, Brain, Smartphone, Calendar, Bell, Sun, Moon, Dna, Apple, BarChart2, BookOpen, Users, Gauge, Pill, Watch, FileText, Scale, TrendingUp } from 'lucide-react';
 import { Modal } from './ui/Modal';
 
 interface ChangelogModalProps {
@@ -12,6 +12,29 @@ export function ChangelogModal({ isOpen, onClose }: ChangelogModalProps) {
     if (!isOpen) return null;
 
     const changes = [
+        {
+            version: "v2.5 — Share What You Did Together",
+            date: "Oct 14, 2026",
+            features: [
+                { icon: <Users className="w-4 h-4" style={{ color: 'var(--color-primary)' }} />, text: "Share meals you ate and workouts you did with a partner — they review their own portion or duration and log it in one tap. Use \"Eating with\" on Eat or \"Did this with…\" when logging a workout." },
+                { icon: <Scale className="w-4 h-4" style={{ color: 'var(--color-gold)' }} />, text: "Reset or correct your starting weight in Settings → My Targets (includes a one-tap fix if onboarding saved it in kg)." },
+                { icon: <FileText className="w-4 h-4 text-[var(--color-success)]" />, text: "Upload a PDF menu to the menu scanner, not just a photo." },
+                { icon: <Bug className="w-4 h-4 text-[var(--color-text-muted)]" />, text: "Drink count on the Eat day-details card now updates without a reload." },
+            ]
+        },
+        {
+            version: "v2.4 — Kinetic",
+            date: "Jul 22, 2026",
+            features: [
+                { icon: <Sparkles className="w-4 h-4" style={{ color: 'var(--color-gold)' }} />, text: "Life Logger is now Kinetic: new look, floating nav with a gold + capture button, bento Home, Eat tab food logger, and a More hub." },
+                { icon: <Gauge className="w-4 h-4" style={{ color: 'var(--color-primary)' }} />, text: "Daily readiness score with a morning check-in; Android Health Connect syncs sleep, steps, and resting heart rate." },
+                { icon: <Users className="w-4 h-4 text-[var(--color-success)]" />, text: "Workout partners: shared progress, nudges, template/meal sharing, and group challenges." },
+                { icon: <Pill className="w-4 h-4" style={{ color: 'var(--color-gold)' }} />, text: "Supplements & meds tracking with schedules, dose reminders, and adherence history." },
+                { icon: <Watch className="w-4 h-4" style={{ color: 'var(--color-primary)' }} />, text: "Wear OS companion: live workouts with heart rate, voice food and set logging, tiles, and complications." },
+                { icon: <TrendingUp className="w-4 h-4 text-[var(--color-success)]" />, text: "Progressive-overload weight suggestions and new AI coach tools for training plans, meal plans, and supplements." },
+                { icon: <Bug className="w-4 h-4 text-[var(--color-text-muted)]" />, text: "Native voice logging on Android, accurate portion totals, and no more lost food logs across devices." },
+            ]
+        },
         {
             version: "v2.0 — Native Apps & Calendar",
             date: "May 24, 2026",

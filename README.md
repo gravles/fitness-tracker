@@ -5,10 +5,19 @@ A personal fitness and nutrition tracker with AI coaching, native iOS/Android ap
 ## Features
 
 **Daily Logging**
-- Food diary with calories, macros (protein / carbs / fat), and alcohol
-- Voice logging and AI-powered camera meal recognition
+- Eat tab food logger: voice, photo, barcode, typed, favorites and restaurant menu (photo or PDF) capture
+- Calories, macros (protein / carbs / fat), alcohol, with adjustable portion quantities
 - Movement, sleep, and custom habit tracking
-- Autosave with live macro status bar
+- Merge-safe autosave across phone, web and watch
+
+**Readiness & Recovery**
+- 0–100 readiness score from sleep, energy, alcohol and training load, with a "why?" breakdown
+- Morning check-in (sleep, energy, drinks last night)
+- Android Health Connect sync: sleep sessions, steps, resting heart rate
+
+**Supplements & Medications**
+- Stack management with recurring / multi-time / as-needed schedules
+- Per-dose push reminders and adherence history
 
 **AI Coaching**
 - Smart Coach: context-aware daily tips based on recent logs
@@ -21,18 +30,30 @@ A personal fitness and nutrition tracker with AI coaching, native iOS/Android ap
 - AI Coach builds and saves workouts from natural language
 - Schedule workouts on a calendar with per-session reminders
 - 1RM estimation (Epley), PR notifications, and progress analytics
+- Progressive-overload weight suggestions from your last sessions
+
+**Wear OS Companion**
+- Live workout sessions with heart rate, rest timer and voice set logging
+- Voice food logging, morning check-in, tile and watch-face complications
+- Short-code pairing from Settings → Pair a Device (see `android/wear/README.md`)
+
+**Workout Partners**
+- Mutual partner linking with summary/full share levels, nudges and streak alerts
+- Share templates, saved meals, eaten meals and completed activities — partners log them with one tap
+- Group challenges (2–8 members) with leaderboards
 
 **Health Integrations**
 - Strava: automatic activity sync
 - Withings: body-composition sync (weight, fat %, muscle, bone)
 - Oura: readiness and activity sync
+- Android Health Connect: sleep, steps, resting heart rate
 
 **Calendar Feed**
 - Subscribe to a personal `webcal://` URL in Apple Calendar, Google Calendar, or any iCal app
 - All scheduled workouts and program sessions shown with duration
 
 **Body Metrics & Progress**
-- Weight history chart (lbs or kg)
+- Weight history chart (lbs or kg), with a resettable starting weight
 - Progress photos with before/after comparison
 - Withings body-composition overlaid on trends
 
@@ -50,6 +71,9 @@ A personal fitness and nutrition tracker with AI coaching, native iOS/Android ap
 - Light / System / Dark theme
 - Custom nutrition targets, habits list, available equipment
 - Accountability partners with weekly email summaries
+
+**AI Coach Connector (MCP)**
+- MCP tools for logging, training plans, meal plans, supplements and readiness — see [`docs/mcp-tools.md`](./docs/mcp-tools.md)
 
 ## Tech Stack
 
@@ -96,4 +120,4 @@ NEXT_PUBLIC_APP_URL=
 
 ## Changelog
 
-See [CHANGELOG.md](./CHANGELOG.md) for the full version history.
+See [CHANGELOG.md](./CHANGELOG.md) for the full version history. Major releases also show an in-app "What's New" splash (`src/components/WhatsNewModal.tsx`).

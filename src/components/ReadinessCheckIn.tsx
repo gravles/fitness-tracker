@@ -23,7 +23,11 @@ const BAND_COLOR: Record<Readiness['label'], string> = {
  * the card shows the same readiness score the watch displays, with the
  * component breakdown behind a "why?" toggle.
  */
-export function ReadinessCheckIn({ onLogged }: { onLogged?: () => void }) {
+export function ReadinessCheckIn({ onLogged, holdAutoOpen = false }: {
+    onLogged?: () => void;
+    /** Defer the once-a-day auto-open while another Home modal (onboarding, What's New) is up. */
+    holdAutoOpen?: boolean;
+}) {
     const { t } = useLanguage();
     const today = format(new Date(), 'yyyy-MM-dd');
     const yesterday = format(subDays(new Date(), 1), 'yyyy-MM-dd');
@@ -31,6 +35,7 @@ export function ReadinessCheckIn({ onLogged }: { onLogged?: () => void }) {
     const [readiness, setReadiness] = useState<Readiness | null>(null);
     const [todaySteps, setTodaySteps] = useState<number | null>(null);
     const [showModal, setShowModal] = useState(false);
+    const [autoOpenPending, setAutoOpenPending] = useState(false);
     const [showWhy, setShowWhy] = useState(false);
     const [saving, setSaving] = useState(false);
 
@@ -72,7 +77,7 @@ export function ReadinessCheckIn({ onLogged }: { onLogged?: () => void }) {
 
             const skippedToday = typeof window !== 'undefined' && localStorage.getItem(skipKey) === today;
             if (openIfUnlogged && !todayLog?.sleep_quality && !skippedToday) {
-                setShowModal(true);
+                setAutoOpenPending(true);
             }
         } catch {
             // Readiness is a bonus — never block the dashboard on it
@@ -80,6 +85,13 @@ export function ReadinessCheckIn({ onLogged }: { onLogged?: () => void }) {
     }, [today, yesterday, skipKey]);
 
     useEffect(() => { load(true); }, [load]);
+
+    useEffect(() => {
+        if (autoOpenPending && !holdAutoOpen) {
+            setAutoOpenPending(false);
+            setShowModal(true);
+        }
+    }, [autoOpenPending, holdAutoOpen]);
 
     async function save() {
         setSaving(true);
