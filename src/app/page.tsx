@@ -244,7 +244,7 @@ export default function Dashboard() {
           {/* Compact XP row — off by default, toggle lives in /more */}
           <XpRow level={userLevel.level} xp={userLevel.xp} onClick={() => setShowXPModal(true)} />
 
-          <ReadinessCheckIn />
+          <ReadinessCheckIn holdAutoOpen={showOnboarding || showWhatsNew} />
 
           {/* Evening wellness check-in — the old /log Wellness tab lives here now */}
           <WellnessCheckIn stagger={140} />

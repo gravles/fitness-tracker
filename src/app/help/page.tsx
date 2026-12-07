@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { ChevronLeft, ChevronDown, ChevronRight, Mic, Camera, Brain, Dumbbell, Settings, Utensils, UtensilsCrossed } from 'lucide-react';
+import { ChevronLeft, ChevronDown, ChevronRight, Mic, Camera, Brain, Dumbbell, Settings, Utensils, UtensilsCrossed, Gauge, Pill, Users, Watch } from 'lucide-react';
 
 export default function HelpPage() {
     const [openSection, setOpenSection] = useState<string | null>('quick-start');
@@ -41,10 +41,11 @@ export default function HelpPage() {
                     <div className="space-y-3 text-sm" style={{ color: 'var(--color-text-muted)' }}>
                         <p>Welcome! Here is the fastest way to get value from the app:</p>
                         <ol className="list-decimal pl-5 space-y-2">
-                            <li><strong style={{ color: 'var(--color-text)' }}>Set your Goals:</strong> Go to Settings to define your target weight and protein.</li>
-                            <li><strong style={{ color: 'var(--color-text)' }}>Log your first Meal:</strong> Tap the big "Log Today" button on the dashboard.</li>
-                            <li><strong style={{ color: 'var(--color-text)' }}>Track a Workout:</strong> Ask the <strong style={{ color: 'var(--color-primary)' }}>Smart Coach</strong> to build you a routine.</li>
-                            <li><strong style={{ color: 'var(--color-text)' }}>Plan your meals:</strong> Tap <strong style={{ color: 'var(--color-primary)' }}>Eat</strong> in the bottom nav, add pantry items, and generate a week of meals.</li>
+                            <li><strong style={{ color: 'var(--color-text)' }}>Set your Goals:</strong> Go to More → Settings to define your target weight and protein.</li>
+                            <li><strong style={{ color: 'var(--color-text)' }}>Log your first Meal:</strong> Tap the gold <strong style={{ color: 'var(--color-gold)' }}>+</strong> button in the nav bar and pick voice, photo, barcode, or type.</li>
+                            <li><strong style={{ color: 'var(--color-text)' }}>Check in each morning:</strong> Rate your sleep and energy when Home opens to get today&apos;s readiness score.</li>
+                            <li><strong style={{ color: 'var(--color-text)' }}>Track a Workout:</strong> Ask the <strong style={{ color: 'var(--color-primary)' }}>AI Coach</strong> (More → AI Coach) to build you a routine.</li>
+                            <li><strong style={{ color: 'var(--color-text)' }}>Plan your meals:</strong> On the <strong style={{ color: 'var(--color-primary)' }}>Eat</strong> tab, tap <em>Plan</em> to open the Meal Planner.</li>
                         </ol>
                     </div>
                 </Section>
@@ -78,8 +79,11 @@ export default function HelpPage() {
                             icon={<Brain className="w-4 h-4" />}
                             title="Menu Scanner"
                         >
-                            At a restaurant? Scan the physical menu and the AI will recommend the highest-protein options.
+                            At a restaurant? Scan the physical menu — or upload a PDF menu (up to 3 MB) — and the AI will recommend the highest-protein options.
                         </FeatureCard>
+                        <p className="text-sm" style={{ color: 'var(--color-text-muted)' }}>
+                            Everything you log appears on the <strong style={{ color: 'var(--color-text)' }}>Eat</strong> tab timeline. Tap an item to change its time or portion — macros scale automatically.
+                        </p>
                     </div>
                 </Section>
 
@@ -91,7 +95,7 @@ export default function HelpPage() {
                     onClick={() => toggle('nutrition')}
                 >
                     <div className="space-y-3 text-sm" style={{ color: 'var(--color-text-muted)' }}>
-                        <p>Tap <strong style={{ color: 'var(--color-text)' }}>Eat</strong> in the bottom nav to access the Meal Planner.</p>
+                        <p>On the <strong style={{ color: 'var(--color-text)' }}>Eat</strong> tab, tap <em>Plan</em> (or go to More → Meal Planner).</p>
                         <ol className="list-decimal pl-5 space-y-2">
                             <li><strong style={{ color: 'var(--color-text)' }}>Build your Pantry:</strong> Add foods you normally have at home. Use <em>Scan Photo</em> to take a picture of your fridge, or tap <em>Voice</em> and read out your ingredients — the AI categorises everything automatically.</li>
                             <li><strong style={{ color: 'var(--color-text)' }}>Generate a Plan:</strong> On the Today or This Week tabs, tap <em>Generate</em> and the AI creates meals using only your pantry items, respecting your prep time limits.</li>
@@ -109,16 +113,87 @@ export default function HelpPage() {
                 >
                     <div className="space-y-3 text-sm" style={{ color: 'var(--color-text-muted)' }}>
                         <p>
-                            <strong style={{ color: 'var(--color-text)' }}>Smart Coach</strong> (Coach tab) is a full coaching session — ask for workout plans, advice, or analysis across your last 30 days of data.
+                            <strong style={{ color: 'var(--color-text)' }}>AI Coach</strong> (More → AI Coach) is a full coaching session — ask for workout plans, advice, or analysis across your last 30 days of data.
                         </p>
                         <p>
-                            <strong style={{ color: 'var(--color-text)' }}>Quick Workout Builder</strong> (Log tab → Workout icon) creates a single session on the spot, then saves it to your schedule.
+                            <strong style={{ color: 'var(--color-text)' }}>Active Tracking:</strong> Go to <strong style={{ color: 'var(--color-text)' }}>Workout</strong> in the nav bar → tap Start on a template → log your sets/reps in real-time → tap Finish to save. Faded &ldquo;ghost&rdquo; values show what you did last time.
                         </p>
                         <p>
-                            <strong style={{ color: 'var(--color-text)' }}>Active Tracking:</strong> Go to <strong style={{ color: 'var(--color-text)' }}>Workout</strong> in the bottom nav → tap Start on a template → log your sets/reps in real-time → tap Finish to save.
+                            <strong style={{ color: 'var(--color-text)' }}>Progressive Overload:</strong> When you hit the top of the rep range on every set, the app suggests adding weight next session.
                         </p>
                         <p>
                             <strong style={{ color: 'var(--color-text)' }}>Voice Spotter:</strong> During an active workout, tap the mic button and call out your sets hands-free: <em>"10 reps at 60 kg"</em>.
+                        </p>
+                    </div>
+                </Section>
+
+                <Section
+                    id="readiness"
+                    title="Readiness & Morning Check-In"
+                    icon={<Gauge className="w-5 h-5" style={{ color: 'var(--color-primary)' }} />}
+                    isOpen={openSection === 'readiness'}
+                    onClick={() => toggle('readiness')}
+                >
+                    <div className="space-y-3 text-sm" style={{ color: 'var(--color-text-muted)' }}>
+                        <p>
+                            The first time you open Home each day, a quick <strong style={{ color: 'var(--color-text)' }}>check-in</strong> asks how you slept, your energy, and drinks last night. You can skip it for the day.
+                        </p>
+                        <p>
+                            Your <strong style={{ color: 'var(--color-text)' }}>readiness score</strong> (0–100) combines sleep, energy, alcohol, and recent training load into a recommendation: Primed, Ready, Steady, or Recovery. Tap <em>why?</em> on the card to see what moved it.
+                        </p>
+                        <p>
+                            <strong style={{ color: 'var(--color-text)' }}>Android:</strong> Connect Health Connect in Settings to sync sleep, steps, and resting heart rate automatically — tracked sleep replaces the manual rating.
+                        </p>
+                    </div>
+                </Section>
+
+                <Section
+                    id="supplements"
+                    title="Supplements & Meds"
+                    icon={<Pill className="w-5 h-5" style={{ color: 'var(--color-gold)' }} />}
+                    isOpen={openSection === 'supplements'}
+                    onClick={() => toggle('supplements')}
+                >
+                    <div className="space-y-3 text-sm" style={{ color: 'var(--color-text-muted)' }}>
+                        <p>
+                            Open <strong style={{ color: 'var(--color-text)' }}>More → Supplements &amp; Meds</strong>. Add each item to <em>My Stack</em> with a schedule (specific days, several times a day, or as needed) and optional reminders.
+                        </p>
+                        <p>
+                            Mark doses taken from the <em>Today</em> tab or the card on Home; the <em>History</em> tab shows your adherence. This is a tracking tool only — not medical advice.
+                        </p>
+                    </div>
+                </Section>
+
+                <Section
+                    id="partners"
+                    title="Workout Partners"
+                    icon={<Users className="w-5 h-5" style={{ color: 'var(--color-success)' }} />}
+                    isOpen={openSection === 'partners'}
+                    onClick={() => toggle('partners')}
+                >
+                    <div className="space-y-3 text-sm" style={{ color: 'var(--color-text-muted)' }}>
+                        <p>
+                            Go to <strong style={{ color: 'var(--color-text)' }}>More → Workout Partners</strong> and invite someone by email. Once they accept, you can see each other&apos;s weekly progress (choose <em>summary</em> or <em>full</em> sharing), send encouragement, and start group challenges.
+                        </p>
+                        <p>
+                            <strong style={{ color: 'var(--color-text)' }}>Ate or trained together?</strong> Turn on <em>Eating with</em> on the Eat capture bar, tag <em>Did this with…</em> when logging a workout, or tap share on anything already logged. Your partner taps <em>Log it</em> in their inbox, adjusts their own portion or duration, and it&apos;s done.
+                        </p>
+                    </div>
+                </Section>
+
+                <Section
+                    id="watch"
+                    title="Wear OS Watch"
+                    icon={<Watch className="w-5 h-5" style={{ color: 'var(--color-primary)' }} />}
+                    isOpen={openSection === 'watch'}
+                    onClick={() => toggle('watch')}
+                >
+                    <div className="space-y-3 text-sm" style={{ color: 'var(--color-text-muted)' }}>
+                        <p>
+                            Open the watch app and enter the code it shows in <strong style={{ color: 'var(--color-text)' }}>Settings → Pair a Device</strong>.
+                        </p>
+                        <p>
+                            From the watch you can run live workouts (with heart rate and rest timer), say a set like <em>&ldquo;185 for 8&rdquo;</em>, log food by voice, do your morning check-in, and see your rings on a tile or watch-face complication.
                         </p>
                     </div>
                 </Section>
@@ -138,7 +213,10 @@ export default function HelpPage() {
                             <strong style={{ color: 'var(--color-text)' }}>Notifications:</strong> Enable daily reminders — add as many as you like, at any time of day.
                         </p>
                         <p>
-                            <strong style={{ color: 'var(--color-text)' }}>Integrations:</strong> Connect Strava to automatically import runs and cycling sessions.
+                            <strong style={{ color: 'var(--color-text)' }}>Integrations:</strong> Connect Strava, Withings, Oura, or (on Android) Health Connect to import activities, body composition, and sleep automatically.
+                        </p>
+                        <p>
+                            <strong style={{ color: 'var(--color-text)' }}>Starting Weight:</strong> In My Targets, check or reset the first weigh-in your progress is measured from.
                         </p>
                         <p>
                             <strong style={{ color: 'var(--color-text)' }}>Cycle Tracking:</strong> Optionally track menstrual flow in daily logs. Off by default — enable in Settings.
