@@ -1,6 +1,6 @@
 'use client';
 
-import { X, Sparkles, Rocket, Zap, Bug, Dumbbell, Brain, Smartphone, Calendar, Bell, Sun, Moon, Dna, Apple, BarChart2, BookOpen } from 'lucide-react';
+import { X, Sparkles, Rocket, Zap, Bug, Dumbbell, Brain, Smartphone, Calendar, Bell, Sun, Moon, Dna, Apple, BarChart2, BookOpen, LayoutGrid, Gauge, Pill, Users, Watch, FileText, Scale } from 'lucide-react';
 import { Modal } from './ui/Modal';
 
 interface ChangelogModalProps {
@@ -12,6 +12,27 @@ export function ChangelogModal({ isOpen, onClose }: ChangelogModalProps) {
     if (!isOpen) return null;
 
     const changes = [
+        {
+            version: "Latest updates",
+            date: "Since v2.4",
+            features: [
+                { icon: <Users className="w-4 h-4" style={{ color: 'var(--color-gold)' }} />, text: "Share a meal you ate or a workout you did with your partner — they log it in one tap with their own portion or duration." },
+                { icon: <FileText className="w-4 h-4" style={{ color: 'var(--color-primary)' }} />, text: "Upload a PDF menu to the menu scanner." },
+                { icon: <Scale className="w-4 h-4 text-[var(--color-success)]" />, text: "Reset or correct your starting weight in Settings → My Targets." },
+            ]
+        },
+        {
+            version: "v2.4 — Kinetic",
+            date: "July 22, 2026",
+            features: [
+                { icon: <LayoutGrid className="w-4 h-4" style={{ color: 'var(--color-gold)' }} />, text: "Life Logger is now Kinetic: new design, floating navigation, and an Eat tab for all food logging." },
+                { icon: <Gauge className="w-4 h-4" style={{ color: 'var(--color-primary)' }} />, text: "Daily readiness score with a morning check-in and training recommendation." },
+                { icon: <Pill className="w-4 h-4 text-[var(--color-success)]" />, text: "Supplement & medication tracking with dose reminders and adherence history." },
+                { icon: <Users className="w-4 h-4" style={{ color: 'var(--color-gold)' }} />, text: "Workout partners: shared progress, nudges, and group challenges." },
+                { icon: <Watch className="w-4 h-4" style={{ color: 'var(--color-primary)' }} />, text: "Wear OS companion app and Health Connect sync for sleep, steps, and resting heart rate (Android)." },
+                { icon: <Brain className="w-4 h-4 text-[var(--color-success)]" />, text: "AI coach can plan your meals and suggest progressive-overload weights." },
+            ]
+        },
         {
             version: "v2.0 — Native Apps & Calendar",
             date: "May 24, 2026",

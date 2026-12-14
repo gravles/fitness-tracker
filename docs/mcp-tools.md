@@ -22,6 +22,8 @@ Tool errors come back as MCP tool results with `isError: true` and a plain-Engli
 | `get_schedule` | Planned workouts with derived status | `start_date` (today), `end_date` (start + 6 days) |
 | `get_meals` | Saved meals with macros, tags, ingredients | none |
 | `get_meal_plan` | Planned meals per day, with plan-vs-actual totals | `start_date` (today), `end_date` (start + 6 days) |
+| `get_supplements` | Supplement & medication catalogue, each with a schedule summary | none |
+| `get_supplement_schedule` | Scheduled + logged doses per day, with adherence stats (taken / missed / skipped) | `start_date` (today), `end_date` (start + 6 days) |
 
 ## Write tools
 
@@ -156,6 +158,41 @@ dated to the plan's own date. `planned_meal_id`*, `adjustments` (partial overrid
 { "planned_meal_id": "abc-123", "adjustments": { "calories": 700 } }
 ```
 
+### `save_supplement`
+Create or update a supplement or medication. **Upserts by name, case-insensitive.**
+
+- `name`*
+- `kind` — `supplement` (default) or `medication`
+- `dose_amount`, `dose_unit` (e.g. `mg`, `mcg`, `g`, `IU`, `capsule`), `form` (e.g. `capsule`, `powder`), `notes`
+
+The tool descriptions instruct the coach to record only what the user states — never to suggest
+doses or alter a medication schedule.
+
+### `schedule_supplement`
+Schedule doses of a saved entry (status starts as **planned**).
+
+- `supplement_name`*, `date`*
+- `times` — list of `HH:MM` for multi-dose days (default `["08:00"]`)
+- `remind` — push reminder at each dose time (default `true`)
+- `recurrence: { days_of_week, until }` — capped at **90 days**, like workouts and meals
+- `notes`
+
+### `log_supplement`
+Record a dose taken. Exactly one of:
+
+- `dose_id` — mark a scheduled dose taken, or
+- `supplement_name` — ad-hoc / as-needed intake (unknown names allowed; pass `dose_amount`/`dose_unit` inline)
+
+Optional: `dose_amount`, `dose_unit`, `date` (ad-hoc, default today), `time`, `notes`.
+
+### `update_scheduled_supplement`
+Change one dose by `dose_id`* (from `get_supplement_schedule`):
+
+- `new_date`, `new_time` — move it
+- `status: "skipped"` + `reason`, or `status: "planned"` to restore
+- `apply_to_future_doses: true` with `skipped` — stop the supplement (deletes this and all future planned doses; confirm with the user first)
+- `notes`
+
 ## Storage
 
 Templates live in `workout_templates` (JSONB `exercises` / `fallback_exercises`), schedule entries in
@@ -168,3 +205,8 @@ feature, kept separate from the existing pantry/AI-meal-generator tables (`meal_
 `saved_meals`, `pantry_items`), which model a different feature (weekly JSONB meal blobs generated
 from pantry contents) with no per-entry status or logging-link fields. DB migration:
 [`coach_meal_planning_migration.sql`](../coach_meal_planning_migration.sql).
+
+Supplements live in `supplements` (catalogue) and `supplement_doses` (scheduled + taken doses, with
+a denormalized name/dose snapshot so history survives catalogue deletion). Dose reminders are sent by
+the `send-reminders` cron. DB migration:
+[`supplement_tracking_migration.sql`](../supplement_tracking_migration.sql).
