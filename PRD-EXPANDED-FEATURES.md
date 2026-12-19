@@ -1,7 +1,7 @@
 # Fitness Tracker — Expanded Features PRD
 
 **Author:** Claude  
-**Date:** 2026-05-20 (original proposal) — re-audited 2026-07-14 — re-audited against the live codebase on 2026-07-18 — **corrected against shipped code on 2026-07-27**  
+**Date:** 2026-05-20 (original proposal) — re-audited 2026-07-14 — re-audited against the live codebase on 2026-07-18 — **corrected against shipped code on 2026-07-27** — re-audited 2026-12-08  
 **Status:** Living document — 4 of 6 original pillars now shipped; see status table below. An unplanned WearOS companion app (Pillar 7, outside original scope) shipped 2026-07-18. New brainstormed ideas added at the bottom for review.
 
 ---
@@ -18,9 +18,11 @@ This document proposes six major feature pillars, each with full specifications,
 
 **2026-07-27 correction:** The 2026-07-18 audit above was wrong about two things it should have caught — both shipped in commits that landed *before* that audit was written, but got missed. **Recovery & Readiness Score (Pillar 4) is actually shipped**: `computeReadiness()` produces a transparent 0–100 score (sleep, trailing energy, alcohol, resting-HR-vs-baseline, acute:chronic training load) shown on the dashboard via a morning check-in card, with a "why" breakdown instead of the specced AI explanation. **Google Fit / Health Connect (part of Pillar 6) is also shipped**, Android-only — steps, resting heart rate, and sleep sessions (with REM/deep/light staging) sync natively via the same Capacitor app shell built for the WearOS pairing work; Apple HealthKit is still genuinely unbuilt (no iOS native work has happened). This also means the `sleep_records` table already exists — it's populated by Health Connect but *not yet* by Oura, which still squashes its own sleep/readiness data into `daily_logs`' 1–5 fields instead. **Correlation Engine remains the only original pillar with zero code.** Separately, a full "Kinetic" rebrand and UI/IA redesign shipped 2026-07-22 (new nav, Eat/Plan split, XP moved behind `/more`) — a UI change, not a pillar-status change. See corrected sections below.
 
+**2026-12-08 update:** No pillar changed status. Three shipped items the earlier audits never recorded are now reflected below: **supplement & medication tracking** (`/supplements`, `supplements`/`supplement_doses` tables, per-dose push reminders, six MCP coach tools — 2026-07-19); **server-side progressive-overload suggestions** (double progression in the MCP `get_workout_templates`/`get_schedule` tools, pre-filled on the watch — 2026-07-18), which narrows the Pillar 3 freestyle gap to web UI wiring only; and **partner meal/activity sharing** (send a logged meal or workout to a partner, who copies it into their own log — 2026-10-14), extending Pillar 5. Smaller fixes (PDF menu upload in the menu scanner, starting-weight reset) don't affect any pillar.
+
 ---
 
-## Current State (What Exists) — corrected 2026-07-27
+## Current State (What Exists) — corrected 2026-07-27, re-checked 2026-12-08
 
 | Area | Status |
 |---|---|
@@ -36,10 +38,11 @@ This document proposes six major feature pillars, each with full specifications,
 | Goal Wizard | ✅ Entry point added (Settings banner) |
 | Progress photos | ✅ Upload + compare |
 | Body metrics | ✅ Real photo upload (Supabase Storage) |
-| Social / sharing | ✅ Full accountability + workout-partner system (partnerships, nudges, challenges) — see note on duplication below |
+| Social / sharing | ✅ Full accountability + workout-partner system (partnerships, nudges, challenges), plus sharing a logged meal or workout with a partner so they can copy it into their own log — see note on duplication below |
 | Nutrition planning | ✅ `/nutrition` (Eat) for logging + `/nutrition/planner` for the weekly meal plan — AI generation, saved meals, pantry scan. Missing: grocery list export |
-| Periodisation / progressive overload | ✅ `/programs` — AI 12-week programs, Epley 1RM, deload weeks. Missing: overload *suggestion* on freestyle (non-program) sets — still just shows last session's numbers as a placeholder |
+| Periodisation / progressive overload | ✅ `/programs` — AI 12-week programs, Epley 1RM, deload weeks. Double-progression overload suggestions (`suggested_weight_lbs`) are computed server-side and shown on the watch; missing: the web freestyle active-workout screen still only shows last session's numbers as a placeholder |
 | Recovery / readiness | ✅ Shipped (missed by the 2026-07-18 audit) — `computeReadiness()` score (0–100) on the dashboard: sleep, trailing energy, alcohol, resting-HR-vs-baseline, training load ratio; transparent "why" breakdown in place of the specced AI explanation |
+| Supplements & medication | ✅ `/supplements` (Today / My Stack / History with adherence %), scheduled doses with push reminders, dashboard doses card, MCP coach tools — not part of the original pillars |
 | Correlation / insight engine | 🔴 Still not started — now the sole remaining unbuilt original pillar |
 | Wearable integrations | 🟡 Withings + Oura + Google Health Connect (Android: steps, resting HR, sleep w/ staging) done; Apple Health absent (genuine native-app blocker, iOS only) |
 | WearOS companion app | ✅ Native Kotlin/Compose app (`android/wear/`) — device pairing, live workout session with HR capture, voice food logging, Today tile, calories complication. Sideload-only (no Play Store listing yet); not part of the original six pillars — see Pillar 7 |
@@ -58,7 +61,7 @@ Recommendation: this is now the single highest-leverage next build — it's the 
 
 Secondary, smaller gaps worth closing opportunistically:
 - Grocery list export (Pillar 2 gap)
-- Freestyle-workout overload suggestion, not just a placeholder (Pillar 3 gap)
+- Freestyle-workout overload suggestion on the web (Pillar 3 gap) — cheaper than before because the suggestion logic already exists server-side (MCP route, used by the watch); this is now just surfacing `suggested_weight_lbs` on the web active-workout screen
 - Wire Oura's readiness/sleep data into `sleep_records` instead of squashing it into `daily_logs`' 1–5 fields — the table already exists (built for Health Connect) and the Readiness Score already prefers it when present, so this is now a narrower integration task, not a new-table task (Pillar 6 gap)
 - Apple HealthKit — still blocked on iOS-side native work; Android's equivalent (Health Connect) shipped 2026-07-18 riding on the WearOS app's native shell
 
@@ -264,7 +267,7 @@ Logging is reactive. Planning is proactive. Users who plan their meals have 3× 
 
 ## Pillar 3 — Periodisation & Progressive Overload Engine
 
-> **Status (2026-07-14): ✅ Shipped.** `/programs` page with AI-generated 12-week programs (goal picker, phases, auto-set deload week), `training_programs`/`exercise_records` tables, Epley 1RM tracking with PR toasts, and a Gains/Muscle-Heatmap view in Trends. **Remaining gap: the Progressive Overload Alert is only solved for program-based training** (weights are computed from %1RM automatically); freestyle/ad-hoc workout sets still just show the last session's numbers as an input placeholder, not a computed "try 62.5kg today" suggestion. The algorithm below is still unbuilt for that path.
+> **Status (2026-07-14): ✅ Shipped.** `/programs` page with AI-generated 12-week programs (goal picker, phases, auto-set deload week), `training_programs`/`exercise_records` tables, Epley 1RM tracking with PR toasts, and a Gains/Muscle-Heatmap view in Trends. **Remaining gap: the Progressive Overload Alert is only solved for program-based training** (weights are computed from %1RM automatically); freestyle/ad-hoc workout sets still just show the last session's numbers as an input placeholder, not a computed "try 62.5kg today" suggestion. The algorithm below is still unbuilt for that path. *(2026-12-08: a double-progression version — +5 lbs when every set hit the top of the rep range last session, else repeat — now runs server-side in the MCP route and pre-fills the watch; only the web active-workout screen still lacks it.)*
 
 ### The Problem
 
@@ -424,7 +427,7 @@ This is the app's most powerful daily hook. Instead of the user having to *decid
 
 ## Pillar 5 — Accountability Layer
 
-> **Status (2026-07-14): ✅ Shipped — and exceeded.** Beyond the `accountability_partners` email-summary system specced below (still present, still working), a richer `partnerships`/`partner_nudges`/`challenges`/`challenge_members` system now exists: in-app partner dashboards, one-tap streak-shield nudges (exactly as specced — "hasn't logged today, send encouragement?"), and anonymous-by-default group challenges with milestone push notifications. The two systems overlap and could eventually be consolidated, but both work today.
+> **Status (2026-07-14): ✅ Shipped — and exceeded.** Beyond the `accountability_partners` email-summary system specced below (still present, still working), a richer `partnerships`/`partner_nudges`/`challenges`/`challenge_members` system now exists: in-app partner dashboards, one-tap streak-shield nudges (exactly as specced — "hasn't logged today, send encouragement?"), and anonymous-by-default group challenges with milestone push notifications. The two systems overlap and could eventually be consolidated, but both work today. *(2026-12-08: partners can also share a logged meal or activity, which the recipient reviews and copies into their own log, via `partner_shared_items`.)*
 
 ### The Problem
 
@@ -669,7 +672,7 @@ These are bugs or small features that could each ship in a day or less. Not a pi
 | Item | Description | Effort |
 |---|---|---|
 | Smart grocery list export | Consolidate a filled meal plan into a categorized, exportable grocery list (Pillar 2 gap) | 1 day |
-| Freestyle overload suggestion | Show a computed "try +2.5kg" suggestion (not just a placeholder) on ad-hoc workout sets, using the algorithm already specced in Pillar 3 — the redesigned active-workout screen still only shows last session's numbers as ghost/placeholder values | 1 day |
+| Freestyle overload suggestion | Show a computed "try +2.5kg" suggestion (not just a placeholder) on ad-hoc workout sets, using the algorithm already specced in Pillar 3 — the web active-workout screen still only shows last session's numbers as ghost/placeholder values; the suggestion is already computed server-side (MCP route) and shown on the watch, so this is UI wiring | <1 day |
 | Wire Oura into `sleep_records` | The table already exists and Health Connect already writes to it; Oura sync still squashes its own sleep/readiness data into `daily_logs`' 1–5 fields instead — hook it into the same table so Oura users' Readiness Score uses their ring's real data (Pillar 6 gap) | 1 day |
 | Consolidate accountability systems | Merge/retire the older `accountability_partners` email-only system now that `partnerships` covers its use case, to reduce maintenance surface | 1–2 days |
 | `recommend-workout` route missing enforced auth | Unlike the other 6 AI routes hardened in #31, `/api/ai/recommend-workout` reads an optional Authorization header but never 401s if it's absent — callable unauthenticated (personalization just silently degrades) | <1h |
@@ -742,10 +745,13 @@ These go beyond the original six pillars. They're sized as ideas, not full specs
 ### I. Workout Heart-Rate Trends (extends WearOS Pillar 7)
 **Problem:** the WearOS app now captures heart rate live during workout sessions, but that data goes nowhere beyond the session itself — no trend view, no use in Progressive Overload or the existing Readiness Score. **Idea:** surface average/max HR per workout in Trends, and eventually weight HR-based intensity (time-in-zone) into overload logic and `computeReadiness()`'s training-load component instead of relying on subjective "hard/moderate/light" self-report. **Why now:** the data is already being captured from a real sensor as of this WearOS ship — same "data exists, nothing reads it" pattern as the Oura sleep-staging gap. Rough effort: Small-Medium.
 
+### J. Shared Household Meal Plan (extends Pillar 2 + partner sharing)
+**Problem:** partners can now share individual meals after eating them, but each still plans the week alone. **Idea:** let two partners co-own one weekly meal plan with per-person portions, so either can log a shared dinner straight from the plan. **Why now:** both the meal planner and the partner meal-sharing pipe already exist; it would also make the open grocery-list gap more useful by producing one combined list. Rough effort: Medium.
+
 ### Considered / Not Pursued
 
 *(none yet — tracks brainstormed ideas reviewed and explicitly declined, so they aren't re-suggested in future audits.)*
 
 ---
 
-*Document living as of 2026-07-27. Original proposal author: Claude. Status audit and brainstorm section: Claude. Questions, pushback, or which brainstormed ideas to spec out further — flag them and I'll revise.*
+*Document living as of 2026-12-08. Original proposal author: Claude. Status audit and brainstorm section: Claude. Questions, pushback, or which brainstormed ideas to spec out further — flag them and I'll revise.*
