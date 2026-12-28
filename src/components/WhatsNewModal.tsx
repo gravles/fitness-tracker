@@ -1,10 +1,12 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ChevronRight, Smartphone, Calendar, BookOpen, Dna, Sparkles } from 'lucide-react';
+import { ChevronRight, Palette, Gauge, Watch, Pill, Users } from 'lucide-react';
 import { Modal } from './ui/Modal';
 
-const APP_VERSION = '2.0';
+// Bump APP_VERSION (and replace SLIDES) to show this splash again to every
+// user once. Users who already dismissed an equal or newer version skip it.
+const APP_VERSION = '2.5';
 const STORAGE_KEY = 'lifelogger_seen_version';
 
 interface Slide {
@@ -16,34 +18,34 @@ interface Slide {
 
 const SLIDES: Slide[] = [
     {
-        icon: <Smartphone className="w-6 h-6" />,
-        title: 'Now on iOS & Android',
-        body: 'Download the native app for push notifications, haptic feedback, and swipe-back navigation.',
-        accent: 'var(--color-primary)',
-    },
-    {
-        icon: <Calendar className="w-6 h-6" />,
-        title: 'Workout Calendar Feed',
-        body: 'Subscribe to your personal webcal:// link and see every scheduled workout in Apple Calendar or Google Calendar.',
+        icon: <Palette className="w-6 h-6" />,
+        title: 'Meet Kinetic',
+        body: 'Life Logger has a new name and a fresh design. The Eat tab is now your food logger: voice, photo, barcode or menu scan, all in one place. Everything else lives under More.',
         accent: 'var(--color-gold)',
     },
     {
-        icon: <BookOpen className="w-6 h-6" />,
-        title: '12-Week Training Programs',
-        body: 'AI builds a periodised program for your goal. Target weights, 1RM tracking, PR notifications, and a full adherence calendar.',
+        icon: <Gauge className="w-6 h-6" />,
+        title: 'Daily Readiness Score',
+        body: 'A quick morning check-in on sleep, energy and last night\'s drinks gives you a 0–100 readiness score and a training recommendation. On Android it also uses your sleep, steps and resting heart rate from Health Connect.',
+        accent: 'var(--color-primary)',
+    },
+    {
+        icon: <Users className="w-6 h-6" />,
+        title: 'Train Together',
+        body: 'Link up with a workout partner to see each other\'s progress, send nudges and run group challenges. Share a meal or workout and they can log it in one tap. Find it under More → Partners.',
         accent: 'var(--chart-2)',
     },
     {
-        icon: <Dna className="w-6 h-6" />,
-        title: 'Health Integrations',
-        body: 'Connect Strava, Withings, and Oura under Settings → Health Integrations to sync activities and body composition automatically.',
-        accent: 'var(--color-primary)',
+        icon: <Pill className="w-6 h-6" />,
+        title: 'Supplements & Medications',
+        body: 'Track your stack with recurring schedules, dose reminders and adherence history. Tracking only, never dosing advice.',
+        accent: 'var(--color-gold)',
     },
     {
-        icon: <Sparkles className="w-6 h-6" />,
-        title: 'AI Nutrition Planner',
-        body: 'Build a pantry, set prep-time limits, and let AI generate a weekly meal plan. Log meals straight to your diary.',
-        accent: 'var(--color-gold)',
+        icon: <Watch className="w-6 h-6" />,
+        title: 'Kinetic on Your Wrist',
+        body: 'Pair a Wear OS watch from Settings → Pair a Device to log sets with heart rate, log food by voice and check your rings from a tile.',
+        accent: 'var(--color-primary)',
     },
 ];
 
