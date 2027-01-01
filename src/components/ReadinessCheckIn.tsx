@@ -34,8 +34,9 @@ export function ReadinessCheckIn({ onLogged }: { onLogged?: () => void }) {
     const [showWhy, setShowWhy] = useState(false);
     const [saving, setSaving] = useState(false);
 
-    const [sleep, setSleep] = useState(3);
-    const [energy, setEnergy] = useState(3);
+    // Nothing is preselected: an untouched 3/5 would be recorded as a real answer
+    const [sleep, setSleep] = useState<number | null>(null);
+    const [energy, setEnergy] = useState<number | null>(null);
     const [drinks, setDrinks] = useState(0);
     const [storedDrinks, setStoredDrinks] = useState<number | null>(null);
     const [drinksTouched, setDrinksTouched] = useState(false);
@@ -84,7 +85,11 @@ export function ReadinessCheckIn({ onLogged }: { onLogged?: () => void }) {
     async function save() {
         setSaving(true);
         try {
-            await upsertDailyLog({ date: today, sleep_quality: sleep, energy_level: energy });
+            await upsertDailyLog({
+                date: today,
+                ...(sleep ? { sleep_quality: sleep } : {}),
+                ...(energy ? { energy_level: energy } : {}),
+            });
             if (drinksTouched || drinks !== (storedDrinks ?? 0)) {
                 await upsertDailyLog({ date: yesterday, alcohol_drinks: drinks });
             }
@@ -182,7 +187,7 @@ export function ReadinessCheckIn({ onLogged }: { onLogged?: () => void }) {
                     <div className="flex gap-2 pt-1">
                         <button
                             onClick={save}
-                            disabled={saving}
+                            disabled={saving || (!sleep && !energy && !drinksTouched)}
                             className="flex-1 py-2.5 rounded-xl font-bold transition-all active:scale-[0.98] disabled:opacity-60"
                             style={{ background: 'var(--color-primary)', color: 'white' }}
                         >
@@ -202,7 +207,7 @@ export function ReadinessCheckIn({ onLogged }: { onLogged?: () => void }) {
     );
 }
 
-function RatingRow({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }) {
+function RatingRow({ label, value, onChange }: { label: string; value: number | null; onChange: (v: number) => void }) {
     return (
         <div>
             <p className="text-xs font-bold uppercase tracking-wide mb-1" style={{ color: 'var(--color-text-muted)' }}>

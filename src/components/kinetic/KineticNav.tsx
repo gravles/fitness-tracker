@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Plus } from 'lucide-react';
 import { useLanguage } from '@/components/LanguageProvider';
-import { useFabAction } from '@/components/kinetic/FabContext';
 import { CaptureSheet } from '@/components/kinetic/CaptureSheet';
 
 interface Tab {
@@ -15,13 +14,11 @@ interface Tab {
 
 /**
  * Kinetic floating glass pill nav: Home · Workout · [gold FAB] · Eat · Trends.
- * The FAB is context-aware — screens may register an action via FabContext;
- * otherwise it opens the capture sheet.
+ * The FAB opens the capture sheet.
  */
 export function KineticNav() {
   const pathname = usePathname();
   const { t } = useLanguage();
-  const { action } = useFabAction();
   const [sheetOpen, setSheetOpen] = useState(false);
 
   const isActive = (path: string) =>
@@ -72,8 +69,8 @@ export function KineticNav() {
           {leftTabs.map(renderTab)}
 
           <button
-            onClick={() => (action ? action.onPress() : setSheetOpen(true))}
-            aria-label={action?.label ?? t.nav.log}
+            onClick={() => setSheetOpen(true)}
+            aria-label={t.nav.log}
             className="w-11 h-11 rounded-full flex items-center justify-center shrink-0 focus-ring transition-kinetic active:scale-95"
             style={{ background: 'var(--gradient-fab)', boxShadow: 'var(--shadow-fab)' }}
           >

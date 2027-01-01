@@ -1,6 +1,7 @@
 // Pure, server-safe computations for the partner feature. No Supabase client,
 // no session — callers pass rows in, which keeps everything unit-testable and
 // usable from both API routes and the cron dispatcher.
+import { hasFood } from './nutrition-status';
 import { format, subDays, addDays, parseISO } from 'date-fns';
 
 export interface SummaryLogRow {
@@ -69,8 +70,8 @@ export function computeStreakFromLogs(
         logs
             .filter(d => {
                 if (streakType === 'workout')   return !!d.movement_completed;
-                if (streakType === 'nutrition') return d.nutrition_logged || (d.calories && d.calories > 0);
-                return d.movement_completed || d.nutrition_logged || (d.calories && d.calories > 0);
+                if (streakType === 'nutrition') return hasFood(d);
+                return d.movement_completed || hasFood(d);
             })
             .map(d => d.date)
     );
@@ -119,7 +120,7 @@ export function computeChallengeProgress(
     const loggedDates = new Set(
         logs
             .filter(l => inWindow(l.date)
-                && (l.movement_completed || l.nutrition_logged || (l.calories && l.calories > 0)))
+                && (l.movement_completed || hasFood(l)))
             .map(l => l.date)
     );
     let best = 0;

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { Mic, Camera, Barcode, Keyboard, ChefHat, Heart, Loader2, Brain, Users, Check } from 'lucide-react';
 import { toast } from 'sonner';
 import { useLanguage } from '@/components/LanguageProvider';
@@ -12,7 +12,8 @@ import { TextLogModal } from '@/components/TextLogModal';
 import { MenuScanner } from '@/components/MenuScanner';
 import { FoodSelector } from '@/components/FoodSelector';
 import { WorkoutChatModal } from '@/components/WorkoutChatModal';
-import { appendFoodItems, getDailyLog, upsertDailyLog, addWorkout, FoodItem, FoodSource } from '@/lib/api';
+import { appendFoodItems, mutateDailyLog, addWorkout, syncMovement, FoodItem, FoodSource } from '@/lib/api';
+import { asNewEntry } from '@/lib/food-ops';
 import { checkAndAwardBadges } from '@/lib/badges';
 import { haptics } from '@/lib/haptics';
 import { authHeaders } from '@/lib/supabase';
@@ -38,8 +39,10 @@ type NewWorkout = Parameters<typeof addWorkout>[0];
 
 interface EatCaptureProps {
   dateStr: string;
-  /** Deep-linked action (/nutrition?action=…) to auto-open on mount */
-  initialAction?: CaptureAction | null;
+  /** Capture flow requested from elsewhere, e.g. the + menu (/nutrition?action=…) */
+  requestedAction?: CaptureAction | null;
+  /** Called once the request is handled, so the same action can be asked for again */
+  onActionHandled?: () => void;
   /** Called after anything is logged so the feed refreshes */
   onLogged: () => void | Promise<void>;
 }
@@ -55,7 +58,7 @@ const tileStyle: React.CSSProperties = {
  * favorites/recent/saved meals — writing straight into the day's log via
  * appendFoodItems. Replaces the old /log NutritionSection capture grid.
  */
-export function EatCapture({ dateStr, initialAction = null, onLogged }: EatCaptureProps) {
+export function EatCapture({ dateStr, requestedAction = null, onActionHandled, onLogged }: EatCaptureProps) {
   const { t } = useLanguage();
   const [showCamera, setShowCamera] = useState(false);
   const [showBarcode, setShowBarcode] = useState(false);
@@ -64,50 +67,60 @@ export function EatCapture({ dateStr, initialAction = null, onLogged }: EatCaptu
   const [showFavorites, setShowFavorites] = useState(false);
   const [showWorkoutChat, setShowWorkoutChat] = useState(false);
   const [chatInitialInput, setChatInitialInput] = useState('');
-  const [autoStartVoice, setAutoStartVoice] = useState(false);
+  const [voiceSignal, setVoiceSignal] = useState(0);
   const [voiceBusy, setVoiceBusy] = useState(false);
   const [loadingAI, setLoadingAI] = useState(false);
-  const appliedAction = useRef(false);
   const partners = useActivePartners();
   // Session-scoped on purpose: "eating with" resets when you leave the screen
   const [eatingWithIds, setEatingWithIds] = useState<string[]>([]);
 
   useEffect(() => {
-    if (!initialAction || appliedAction.current) return;
-    appliedAction.current = true;
-    if (initialAction === 'voice') setAutoStartVoice(true);
-    else if (initialAction === 'camera') setShowCamera(true);
-    else if (initialAction === 'barcode') setShowBarcode(true);
-    else if (initialAction === 'text') setShowText(true);
-    else if (initialAction === 'scan') setShowMenu(true);
-    else if (initialAction === 'favorites') setShowFavorites(true);
-  }, [initialAction]);
+    if (!requestedAction) return;
+    if (requestedAction === 'voice') setVoiceSignal(n => n + 1);
+    else if (requestedAction === 'camera') setShowCamera(true);
+    else if (requestedAction === 'barcode') setShowBarcode(true);
+    else if (requestedAction === 'text') setShowText(true);
+    else if (requestedAction === 'scan') setShowMenu(true);
+    else if (requestedAction === 'favorites') setShowFavorites(true);
+    onActionHandled?.();
+  }, [requestedAction, onActionHandled]);
 
-  async function logItems(items: FoodItem[], source: FoodSource) {
-    const stamped: FoodItem[] = items.map(i => ({ ...i, source: i.source ?? source }));
-    await appendFoodItems(dateStr, stamped);
+  /** Returns false (after telling the user) when nothing was saved. */
+  async function logItems(items: FoodItem[], source: FoodSource): Promise<boolean> {
+    const entries: FoodItem[] = items.map(i => ({ ...asNewEntry(i, dateStr), source }));
+    try {
+      const { queued } = await appendFoodItems(dateStr, entries);
+      if (queued) toast("You're offline. Saved on this phone, will sync later.");
+    } catch (error) {
+      console.error(error);
+      haptics.error();
+      toast.error("Couldn't save that. Nothing was changed.", {
+        duration: 10000,
+        action: { label: 'Retry', onClick: () => logItems(items, source) },
+      });
+      return false;
+    }
     haptics.success();
     await onLogged();
     checkAndAwardBadges();
 
     const eatingWith = partners.filter(p => eatingWithIds.includes(p.id));
     if (eatingWith.length > 0) {
-      shareWithPartners(eatingWith, 'logged_meal', buildMealPayload(stamped, dateStr))
+      shareWithPartners(eatingWith, 'logged_meal', buildMealPayload(entries, dateStr))
         .then(({ sent, error }) => notifyShareResult(sent, error, t));
     }
+    return true;
   }
 
   /** Bump the day's drink count (voice/photo flows can detect alcohol) */
   async function addDrinks(units: number) {
-    const log = await getDailyLog(dateStr).catch(() => null);
-    await upsertDailyLog({ date: dateStr, alcohol_drinks: (log?.alcohol_drinks ?? 0) + units });
+    await mutateDailyLog(dateStr, day => ({ alcohol_drinks: (day?.alcohol_drinks ?? 0) + units }));
+    await onLogged();
   }
 
   /** Append free text to the day's note when no food was detected */
   async function appendNote(text: string) {
-    const log = await getDailyLog(dateStr).catch(() => null);
-    const note = [log?.daily_note, text].filter(Boolean).join(' ');
-    await upsertDailyLog({ date: dateStr, daily_note: note });
+    await mutateDailyLog(dateStr, day => ({ daily_note: [day?.daily_note, text].filter(Boolean).join(' ') }));
   }
 
   async function handleIntent(intent: CaptureIntent) {
@@ -122,10 +135,9 @@ export function EatCapture({ dateStr, initialAction = null, onLogged }: EatCaptu
           if (i.alcohol_units) alcoholAdded += i.alcohol_units;
           return i;
         });
-        await logItems(items, 'voice');
+        if (!await logItems(items, 'voice')) return;
         if (alcoholAdded > 0) {
           await addDrinks(alcoholAdded);
-          await onLogged();
           toast.success(`Added: ${items.map(i => i.name).join(', ')} (and +${alcoholAdded} standard drinks)`);
         } else {
           toast.success(`Added: ${items.map(i => i.name).join(', ')}`);
@@ -185,7 +197,7 @@ export function EatCapture({ dateStr, initialAction = null, onLogged }: EatCaptu
       {/* Compact capture bar — voice tile first, with live listening state */}
       <div className="flex justify-between gap-1.5">
         <VoiceInput
-          autoStart={autoStartVoice}
+          startSignal={voiceSignal}
           onStateChange={(listening, processing) => setVoiceBusy(listening || processing)}
           onIntentDetected={handleIntent}
           customTrigger={(onClick, isListening, isProcessing) => (
@@ -243,16 +255,17 @@ export function EatCapture({ dateStr, initialAction = null, onLogged }: EatCaptu
                 clearTimeout(timeoutId);
                 const data = await res.json();
                 if (!res.ok) throw new Error(data.error || `Server error ${res.status}`);
-                await logItems([{
+                const saved = await logItems([{
                   name: data.name || 'Scanned Meal',
+                  portion_estimate: data.portion_estimate,
                   calories: data.calories,
                   protein: data.protein,
                   carbs: data.carbs,
                   fat: data.fat,
                 }], 'photo');
+                if (!saved) return;
                 if (data.alcohol_units && data.alcohol_units > 0) {
                   await addDrinks(data.alcohol_units);
-                  await onLogged();
                   toast.success(`Logged '${data.name}' and added +${data.alcohol_units} standard drinks.`);
                 } else {
                   toast.success(`Logged '${data.name}'`);
@@ -277,8 +290,7 @@ export function EatCapture({ dateStr, initialAction = null, onLogged }: EatCaptu
           <BarcodeScanner
             onResult={async (food) => {
               setShowBarcode(false);
-              await logItems([{ ...food, quantity: 1 }], 'barcode');
-              toast.success(`Logged '${food.name}'`);
+              if (await logItems([{ ...food, quantity: 1 }], 'barcode')) toast.success(`Logged '${food.name}'`);
             }}
             onClose={() => setShowBarcode(false)}
           />
@@ -304,8 +316,7 @@ export function EatCapture({ dateStr, initialAction = null, onLogged }: EatCaptu
           onClose={() => setShowMenu(false)}
           onLog={async (item) => {
             setShowMenu(false);
-            await logItems([item], 'manual');
-            toast.success(`Logged '${item.name}'`);
+            if (await logItems([item], 'manual')) toast.success(`Logged '${item.name}'`);
           }}
         />
       )}
@@ -315,8 +326,7 @@ export function EatCapture({ dateStr, initialAction = null, onLogged }: EatCaptu
           onClose={() => setShowFavorites(false)}
           onSelect={async (items: FoodItem[]) => {
             setShowFavorites(false);
-            await logItems(items, 'manual');
-            toast.success(`Added: ${items.map(i => i.name).join(', ')}`);
+            if (await logItems(items, 'manual')) toast.success(`Added: ${items.map(i => i.name).join(', ')}`);
           }}
         />
       )}
@@ -328,6 +338,8 @@ export function EatCapture({ dateStr, initialAction = null, onLogged }: EatCaptu
         onSave={async (workout: NewWorkout) => {
           try {
             await addWorkout({ ...workout, date: dateStr });
+            // The workout is saved at this point; a stale daily total must not invite a second log
+            await syncMovement(dateStr).catch(e => console.error('Movement total not updated', e));
             haptics.success();
             toast.success(`Logged workout: ${workout.activity_type}`);
             await onLogged();

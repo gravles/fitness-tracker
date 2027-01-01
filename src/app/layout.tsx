@@ -69,7 +69,10 @@ export default function RootLayout({
           <CapacitorProvider>
           <SyncManager />
           <Toaster
-            position="bottom-center"
+            // Clear of the nav, the capture bar and the workout's Log button
+            position="top-center"
+            offset="max(env(safe-area-inset-top), 16px)"
+            mobileOffset="max(env(safe-area-inset-top), 16px)"
             toastOptions={{
               style: {
                 background: "var(--color-surface-elevated)",

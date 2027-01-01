@@ -80,7 +80,7 @@ describe('computeStreakFromLogs', () => {
     it('respects the workout streak type', () => {
         const logs = [
             { date: day(0), movement_completed: true },
-            { date: day(1), movement_completed: false, nutrition_logged: true },
+            { date: day(1), movement_completed: false, calories: 1800 },
             { date: day(2), movement_completed: true },
         ];
         expect(computeStreakFromLogs(logs, 'workout', TODAY)).toBe(1);

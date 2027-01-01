@@ -1,5 +1,6 @@
 'use client';
 
+import { hasFood } from '@/lib/nutrition-status';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { getMonthlyLogs, DailyLog, isAuthError } from '@/lib/api';
@@ -40,7 +41,7 @@ export default function CalendarPage() {
                     totalProt += log.protein_grams;
                     protCount++;
                 }
-                if (log.movement_completed && log.nutrition_logged) perfect++;
+                if (log.movement_completed && hasFood(log)) perfect++;
             });
 
             setLogs(logMap);
@@ -187,7 +188,7 @@ export default function CalendarPage() {
                         const isPast = day < new Date() && !isCurrent;
                         const isMissed = isPast && !log;
                         const moved = log?.movement_completed;
-                        const ate = log?.nutrition_logged;
+                        const ate = hasFood(log);
 
                         return (
                             <Link key={dateStr} href={`/log?date=${dateStr}`} className="group relative">

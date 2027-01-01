@@ -188,7 +188,7 @@ export function FoodSelector({ onClose, onSelect }: FoodSelectorProps) {
                                             await deleteSavedMeal(meal.id);
                                             setSavedMeals(prev => prev.filter(m => m.id !== meal.id));
                                         }}
-                                        className="w-7 h-7 rounded-full bg-red-50 text-[var(--color-danger)] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all"
+                                        className="w-7 h-7 rounded-full bg-red-50 text-[var(--color-danger)] flex items-center justify-center transition-all"
                                     >
                                         <Trash2 className="w-3.5 h-3.5" />
                                     </button>
@@ -248,7 +248,7 @@ export function FoodSelector({ onClose, onSelect }: FoodSelectorProps) {
                                     {tab === 'favorites' && (
                                         <button
                                             onClick={(e) => handleDeleteFavorite(e, item.id)}
-                                            className="w-8 h-8 rounded-full bg-red-50 text-[var(--color-danger)] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all hover:bg-red-100 flex-shrink-0 ml-2"
+                                            className="w-8 h-8 rounded-full bg-red-50 text-[var(--color-danger)] flex items-center justify-center transition-all hover:bg-red-100 flex-shrink-0 ml-2"
                                         >
                                             <Trash2 className="w-4 h-4" />
                                         </button>

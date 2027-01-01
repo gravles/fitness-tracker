@@ -17,14 +17,14 @@ describe('HabitStrip', () => {
     expect(links[6]).toHaveAttribute('href', `/nutrition?date=${todayStr}`);
   });
 
-  it('marks nutrition + movement days complete', () => {
-    render(<HabitStrip logs={[logFor(0, { nutrition_logged: true, movement_completed: true })]} />);
+  it('marks food + movement days complete', () => {
+    render(<HabitStrip logs={[logFor(0, { calories: 500, movement_completed: true })]} />);
     expect(screen.getByLabelText(new RegExp(`${format(new Date(), 'EEEE')}: complete`))).toBeInTheDocument();
   });
 
-  it('treats calories > 0 as nutrition even without the flag', () => {
-    render(<HabitStrip logs={[logFor(0, { calories: 500, movement_completed: true })]} />);
-    expect(screen.getByLabelText(/complete/)).toBeInTheDocument();
+  it('does not count the nutrition flag without any food (the column defaults to true)', () => {
+    render(<HabitStrip logs={[logFor(0, { nutrition_logged: true, movement_completed: true })]} />);
+    expect(screen.getByLabelText(/partial/)).toBeInTheDocument();
   });
 
   it('marks single-signal days partial', () => {

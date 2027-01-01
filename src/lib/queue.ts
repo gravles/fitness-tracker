@@ -1,6 +1,6 @@
 export interface RequestQueueItem {
     id: string;
-    type: 'LOG_DAILY' | 'ADD_WORKOUT' | 'UPDATE_SETTINGS' | 'ADD_FAVORITE' | 'DELETE_FAVORITE' | 'BODY_METRICS';
+    type: 'LOG_DAILY' | 'FOOD_OP' | 'SAVE_SESSION' | 'ADD_WORKOUT' | 'UPDATE_SETTINGS' | 'ADD_FAVORITE' | 'DELETE_FAVORITE' | 'BODY_METRICS';
     payload: any;
     timestamp: number;
     retryCount: number;

@@ -66,7 +66,7 @@ export async function GET(request: NextRequest) {
                 .from('daily_logs')
                 .select('user_id')
                 .eq('date', todayDateStr)
-                .or('nutrition_logged.eq.true,movement_completed.eq.true,calories.gt.0'),
+                .or('movement_completed.eq.true,calories.gt.0'),
         ]);
 
         // Users who have already logged today — skip daily reminders for them
@@ -361,7 +361,7 @@ export async function GET(request: NextRequest) {
 
                     const loggedKeys = new Set(
                         (candidateLogs ?? [])
-                            .filter(l => l.movement_completed || l.nutrition_logged || (l.calories && l.calories > 0))
+                            .filter(l => l.movement_completed || (l.calories && l.calories > 0))
                             .map(l => `${l.user_id}:${l.date}`)
                     );
 

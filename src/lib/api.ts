@@ -1,10 +1,14 @@
 import { supabase } from './supabase';
 import { subDays, format, parseISO } from 'date-fns';
+import { applyFoodOp, foodPatch, loggedAtFor, type FoodOp } from './food-ops';
+import { hasFood } from './nutrition-status';
 
 /** How a food item was captured — stamped at log time; legacy items have neither field. */
 export type FoodSource = 'voice' | 'photo' | 'barcode' | 'manual' | 'plan' | 'partner';
 
 export interface FoodItem {
+    /** Unique per log entry. Entries from before 2027 may lack one or share a copied id. */
+    id?: string;
     name: string;
     calories?: number;
     protein?: number;
@@ -188,52 +192,85 @@ export async function upsertDailyLog(log: Partial<DailyLog>) {
 }
 
 
-/**
- * Merge-safe full-day save (for DailyLogForm): three-way merge of food_items
- * against a fresh server read, so a stale client can never wipe items logged
- * from another device. `baseFoodItems` is the list this client originally
- * loaded. Totals are adjusted for any items preserved from elsewhere.
- */
-export async function upsertDailyLogMerged(log: Partial<DailyLog>, baseFoodItems: any[]) {
-    const { mergeFoodItems, foodTotals } = await import('./food-merge');
-    const server = log.date ? await getDailyLog(log.date).catch(() => null) : null;
-    const { merged, extras } = mergeFoodItems(
-        baseFoodItems ?? [],
-        (log.food_items as any[]) ?? [],
-        (server?.food_items as any[]) ?? [],
-    );
-    const patch: Partial<DailyLog> = { ...log, food_items: merged as FoodItem[] };
-    if (extras.length) {
-        const extraTotals = foodTotals(extras);
-        if (patch.calories != null) patch.calories += extraTotals.calories;
-        if (patch.protein_grams != null) patch.protein_grams += extraTotals.protein;
-        if (patch.carbs_grams != null) patch.carbs_grams += extraTotals.carbs;
-        if (patch.fat_grams != null) patch.fat_grams += extraTotals.fat;
-    }
-    return upsertDailyLog(patch);
+/** True when a request never reached the server, so it is safe to queue and replay. */
+export function isOfflineError(error: unknown): boolean {
+    if (typeof window === 'undefined') return false;
+    if (!navigator.onLine) return true;
+    const message = (error as { message?: string } | null)?.message ?? '';
+    return /Failed to fetch|NetworkError|Load failed|fetch failed/i.test(message);
 }
 
-/** Append food items to a day using a fresh server read (never page state). */
-export async function appendFoodItems(date: string, newItems: FoodItem[]) {
-    const { foodTotals } = await import('./food-merge');
-    const server = await getDailyLog(date).catch(() => null);
-    // Stamp capture metadata unless the caller already set it
-    const stamped = newItems.map(item => ({
-        logged_at: new Date().toISOString(),
-        source: 'plan' as FoodSource,
-        ...item,
-    }));
-    const merged = [...((server?.food_items as FoodItem[]) ?? []), ...stamped];
-    const totals = foodTotals(merged);
-    return upsertDailyLog({
-        date,
-        food_items: merged,
-        calories: totals.calories,
-        protein_grams: totals.protein,
-        carbs_grams: totals.carbs,
-        fat_grams: totals.fat,
-        nutrition_logged: true,
+/**
+ * Read-modify-write on one day. The write only lands if the row is unchanged
+ * since it was read; otherwise it re-reads and tries again. A failed read
+ * throws: treating "couldn't load" as "empty day" is how entries get wiped.
+ */
+export async function mutateDailyLog(
+    date: string,
+    build: (current: DailyLog | null) => Partial<DailyLog> | null,
+): Promise<DailyLog | null> {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) throw new Error('Not authenticated');
+    const userId = session.user.id;
+
+    for (let attempt = 0; attempt < 5; attempt++) {
+        if (attempt > 0) await new Promise(r => setTimeout(r, 150 * attempt));
+        const current = await getDailyLog(date);
+        const patch = build(current);
+        if (!patch) return current;
+        const row = { ...patch, updated_at: new Date().toISOString() };
+
+        if (current) {
+            const query = supabase.from('daily_logs').update(row).eq('user_id', userId).eq('date', date);
+            const { data, error } = await (current.updated_at
+                ? query.eq('updated_at', current.updated_at)
+                : query.is('updated_at', null)
+            ).select();
+            if (error) throw error;
+            if (data?.length) return data[0] as DailyLog;
+        } else {
+            const { data, error } = await supabase
+                .from('daily_logs')
+                .insert({ nutrition_logged: false, ...row, user_id: userId, date })
+                .select()
+                .single();
+            if (!error) return data as DailyLog;
+            if (error.code !== '23505') throw error; // another writer created the day first
+        }
+    }
+    throw new Error('This day is being updated somewhere else. Try again in a moment.');
+}
+
+/** Apply a food change now, without queueing. Used directly by the offline replay. */
+export function runFoodOp(op: FoodOp): Promise<DailyLog | null> {
+    return mutateDailyLog(op.date, current => {
+        const items = applyFoodOp(current?.food_items ?? [], op);
+        return items ? foodPatch(current, items) : null;
     });
+}
+
+/** Apply a food change, or keep it on the phone and sync later when offline. */
+export async function saveFoodOp(op: FoodOp): Promise<{ queued: boolean }> {
+    try {
+        await runFoodOp(op);
+        return { queued: false };
+    } catch (error) {
+        if (!isOfflineError(error)) throw error;
+        const { MutationQueue } = await import('./queue');
+        MutationQueue.enqueue('FOOD_OP', op);
+        return { queued: true };
+    }
+}
+
+/** Add entries to a day. Fills in id, time and source unless the caller set them. */
+export function appendFoodItems(date: string, newItems: FoodItem[]) {
+    const items = newItems.map(item => ({
+        ...item,
+        id: item.id ?? crypto.randomUUID(),
+        logged_at: item.logged_at ?? loggedAtFor(date),
+        source: item.source ?? ('manual' as FoodSource),
+    }));
+    return saveFoodOp({ kind: 'append', date, items });
 }
 
 export async function getMonthlyLogs(startDate: string, endDate: string) {
@@ -269,7 +306,7 @@ export async function getStreak(streakType?: 'any' | 'workout' | 'nutrition') {
 
     const { data } = await supabase
         .from('daily_logs')
-        .select('date, movement_completed, nutrition_logged, calories')
+        .select('date, movement_completed, calories, protein_grams')
         .eq('user_id', session.user.id)
         .order('date', { ascending: false })
         .limit(100);
@@ -285,9 +322,9 @@ export async function getStreak(streakType?: 'any' | 'workout' | 'nutrition') {
         data
             .filter(d => {
                 if (resolvedType === 'workout')   return !!d.movement_completed;
-                if (resolvedType === 'nutrition') return d.nutrition_logged || (d.calories && d.calories > 0);
+                if (resolvedType === 'nutrition') return hasFood(d);
                 // 'any' — either counts
-                return d.movement_completed || d.nutrition_logged || (d.calories && d.calories > 0);
+                return d.movement_completed || hasFood(d);
             })
             .map(d => d.date)
     );
@@ -540,6 +577,16 @@ export async function deleteWorkout(id: string) {
         .eq('user_id', session.user.id);
 
     if (error) throw error;
+}
+
+/** Bring the day's movement totals in line with the workouts logged on it. */
+export async function syncMovement(date: string, details: Partial<DailyLog> = {}): Promise<void> {
+    const minutes = (await getWorkouts(date)).reduce((sum, w) => sum + (w.duration || 0), 0);
+    await mutateDailyLog(date, () => ({
+        ...details,
+        movement_duration: minutes,
+        ...(minutes > 0 ? { movement_completed: true } : {}),
+    }));
 }
 
 // Gamification API

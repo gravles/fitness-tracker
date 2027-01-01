@@ -118,6 +118,7 @@ export function MovementSection({
             setWorkouts(workouts.filter(w => w.id !== id));
         } catch (error) {
             console.error('Error deleting workout', error);
+            toast.error("Couldn't delete the workout. Try again.");
         }
     }
 

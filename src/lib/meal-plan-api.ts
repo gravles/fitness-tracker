@@ -1,5 +1,6 @@
 import { supabase } from './supabase';
 import { format } from 'date-fns';
+import { appendFoodItems } from './api';
 
 export interface PlannedMeal {
     id: string;
@@ -98,39 +99,11 @@ export async function logPlannedMealAsEaten(
         protein:   overrides?.protein  ?? entry.protein,
         carbs:     overrides?.carbs    ?? entry.carbs,
         fat:       overrides?.fat      ?? entry.fat,
-        logged_at: new Date().toISOString(),
-        source:    'plan',
+        source:    'plan' as const,
     };
 
-    const { data: existing } = await supabase
-        .from('daily_logs')
-        .select('food_items,calories,protein_grams,carbs_grams,fat_grams')
-        .eq('user_id', session.user.id)
-        .eq('date', entry.scheduled_date)
-        .maybeSingle();
-
-    interface FoodItem { calories?: number; protein?: number; carbs?: number; fat?: number }
-
-    interface Totals { calories: number; protein_grams: number; carbs_grams: number; fat_grams: number }
-
-    const items = [...((existing?.food_items as FoodItem[]) ?? []), item];
-    const totals = items.reduce<Totals>(
-        (a, i) => ({
-            calories:      a.calories      + (i.calories ?? 0),
-            protein_grams: a.protein_grams + (i.protein  ?? 0),
-            carbs_grams:   a.carbs_grams   + (i.carbs    ?? 0),
-            fat_grams:     a.fat_grams     + (i.fat      ?? 0),
-        }),
-        { calories: 0, protein_grams: 0, carbs_grams: 0, fat_grams: 0 }
-    );
-
-    const { error: logErr } = await supabase
-        .from('daily_logs')
-        .upsert(
-            { user_id: session.user.id, date: entry.scheduled_date, food_items: items, nutrition_logged: true, ...totals, updated_at: new Date().toISOString() },
-            { onConflict: 'user_id,date' }
-        );
-    if (logErr) throw logErr;
+    // Same append path as every other capture, so portions and other devices are respected
+    await appendFoodItems(entry.scheduled_date, [item]);
 
     const { error: planErr } = await supabase
         .from('planned_meals')

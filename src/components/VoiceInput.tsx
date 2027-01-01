@@ -8,8 +8,9 @@ import { SpeechRecognition as NativeSpeech } from '@capacitor-community/speech-r
 import { authHeaders } from '@/lib/supabase';
 
 interface VoiceInputProps {
-    onIntentDetected: (intent: any) => void;
-    autoStart?: boolean;
+    onIntentDetected: (intent: any) => void | Promise<void>;
+    /** Increase to start listening without a tap, e.g. from the + menu */
+    startSignal?: number;
     customTrigger?: (onClick: () => void, isListening: boolean, isProcessing: boolean) => React.ReactNode;
     onStateChange?: (listening: boolean, processing: boolean) => void;
 }
@@ -26,13 +27,13 @@ type Engine = 'native' | 'web' | 'none';
  * - Browser with a working Web Speech API → webkitSpeechRecognition.
  * - Neither → the trigger stays visible and explains itself on tap.
  */
-export function VoiceInput({ onIntentDetected, autoStart = false, customTrigger, onStateChange }: VoiceInputProps) {
+export function VoiceInput({ onIntentDetected, startSignal = 0, customTrigger, onStateChange }: VoiceInputProps) {
     const [isListening, setIsListening] = useState(false);
     const [transcript, setTranscript] = useState('');
     const [isProcessing, setIsProcessing] = useState(false);
     const [webRecognition, setWebRecognition] = useState<any>(null);
     const engineRef = useRef<Engine>('none');
-    const hasAutoStarted = useRef(false);
+    const handledSignal = useRef(0);
 
     useEffect(() => {
         if (Capacitor.isNativePlatform()) {
@@ -144,25 +145,26 @@ export function VoiceInput({ onIntentDetected, autoStart = false, customTrigger,
         toast.error('Voice input is not supported in this browser.');
     };
 
-    // Deep-link auto start (/log?action=voice)
+    // Start from the + menu (/nutrition?action=voice)
     useEffect(() => {
-        if (!autoStart || hasAutoStarted.current || isListening || isProcessing) return;
+        if (startSignal <= handledSignal.current || isListening || isProcessing) return;
         const engine = engineRef.current;
         if (engine === 'native') {
-            hasAutoStarted.current = true;
+            handledSignal.current = startSignal;
             startNative();
         } else if (engine === 'web' && webRecognition) {
-            hasAutoStarted.current = true;
+            handledSignal.current = startSignal;
             try {
                 webRecognition.start();
                 setIsListening(true);
+                onStateChange?.(true, false);
                 setTranscript('');
             } catch (e) {
                 console.warn('Auto-start failed', e);
             }
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [autoStart, webRecognition, isListening, isProcessing]);
+    }, [startSignal, webRecognition, isListening, isProcessing]);
 
     const handleProcess = async (text: string) => {
         setIsProcessing(true);
@@ -173,10 +175,16 @@ export function VoiceInput({ onIntentDetected, autoStart = false, customTrigger,
                 headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
                 body: JSON.stringify({ transcript: text })
             });
-            const data = await res.json();
-            onIntentDetected(data);
+            const data = await res.json().catch(() => null);
+            if (!res.ok || !data || data.error) throw new Error(data?.error || `Server error ${res.status}`);
+            await onIntentDetected(data);
         } catch (error) {
             console.error(error);
+            // Keep what was said: retyping it is worse than retrying
+            toast.error(`Heard "${text}" but couldn't log it. Check your connection.`, {
+                duration: 10000,
+                action: { label: 'Retry', onClick: () => handleProcess(text) },
+            });
         } finally {
             setIsProcessing(false);
             onStateChange?.(false, false);

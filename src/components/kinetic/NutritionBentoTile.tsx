@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { DailyLog, UserSettings } from '@/lib/api';
+import { hasFood } from '@/lib/nutrition-status';
 import { useLanguage } from '@/components/LanguageProvider';
 import { ProgressRing } from '@/components/ui';
 
@@ -22,7 +23,7 @@ export function NutritionBentoTile({ todayLog, settings }: Props) {
   const targetProtein = settings?.target_protein ?? 0;
   const targetCalories = settings?.target_calories ?? 0;
 
-  const hasNutrition = !!(todayLog?.nutrition_logged || protein > 0);
+  const hasNutrition = hasFood(todayLog);
   const hasMovement = !!todayLog?.movement_completed;
   const hasWellness = !!(todayLog?.sleep_quality || todayLog?.energy_level);
   const checklistDone = [hasNutrition, hasMovement, hasWellness].filter(Boolean).length;

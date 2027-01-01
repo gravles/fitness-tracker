@@ -1,9 +1,10 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { format, parseISO } from 'date-fns';
 import { MoreHorizontal, Copy, Pencil, Trash2, X, Heart, Share2 } from 'lucide-react';
 import { FoodItem, Workout } from '@/lib/api';
+import { haptics } from '@/lib/haptics';
 import { PlannedMeal } from '@/lib/meal-plan-api';
 
 export type FeedEntry =
@@ -54,7 +55,7 @@ const qty = (item: FoodItem) => {
   return isNaN(q) ? 1 : q;
 };
 
-/** Swipe-right = duplicate; long-press = edit; the ⋯ menu is the always-visible tap path. */
+/** Tap = edit; swipe right = duplicate; the ⋯ menu holds everything. */
 function FoodCard({
   entry,
   onDuplicate,
@@ -72,8 +73,8 @@ function FoodCard({
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [dragX, setDragX] = useState(0);
-  const gesture = useRef<{ startX: number; startY: number; horizontal: boolean | null; longPress: ReturnType<typeof setTimeout> | null; fired: boolean }>({
-    startX: 0, startY: 0, horizontal: null, longPress: null, fired: false,
+  const gesture = useRef<{ active: boolean; startX: number; startY: number; horizontal: boolean | null }>({
+    active: false, startX: 0, startY: 0, horizontal: null,
   });
 
   const { item } = entry;
@@ -82,13 +83,23 @@ function FoodCard({
   const sub = [time, method].filter(Boolean).join(' · ') || item.portion_estimate || 'logged';
   const color = dotColor(entry);
 
-  function clearGesture() {
-    if (gesture.current.longPress) clearTimeout(gesture.current.longPress);
-    gesture.current.longPress = null;
-  }
+  const cardRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const closeOutside = (e: PointerEvent) => {
+      if (!cardRef.current?.contains(e.target as Node)) setMenuOpen(false);
+    };
+    const closeOnEscape = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenuOpen(false); };
+    document.addEventListener('pointerdown', closeOutside);
+    document.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.removeEventListener('pointerdown', closeOutside);
+      document.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [menuOpen]);
 
   return (
-    <div className="relative">
+    <div ref={cardRef} className="relative">
       <span
         aria-hidden="true"
         className="absolute -left-[21px] top-2 w-2 h-2 rounded-full"
@@ -100,60 +111,69 @@ function FoodCard({
           background: 'var(--color-surface)',
           border: '1px solid var(--color-border-light)',
           borderRadius: 16,
+          // Let the page scroll vertically, keep sideways drags for the swipe
+          touchAction: 'pan-y',
           transform: dragX ? `translateX(${dragX}px)` : undefined,
           transition: dragX ? undefined : 'transform 0.3s var(--ease-kinetic)',
         }}
         onPointerDown={e => {
-          // Capture so move/up keep firing even if the pointer leaves the card —
-          // without this a swipe released off-card left the card stuck mid-drag
-          e.currentTarget.setPointerCapture?.(e.pointerId);
-          gesture.current = {
-            startX: e.clientX,
-            startY: e.clientY,
-            horizontal: null,
-            fired: false,
-            longPress: setTimeout(() => {
-              gesture.current.fired = true;
-              onEdit();
-            }, 550),
-          };
+          // The ⋯ button handles its own presses
+          if ((e.target as HTMLElement).closest('button[aria-haspopup]')) return;
+          gesture.current = { active: true, startX: e.clientX, startY: e.clientY, horizontal: null };
         }}
         onPointerMove={e => {
           const g = gesture.current;
-          if (g.fired) return;
+          if (!g.active) return;
           const dx = e.clientX - g.startX;
           const dy = e.clientY - g.startY;
           if (g.horizontal === null && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) {
             g.horizontal = Math.abs(dx) > Math.abs(dy);
-            if (g.longPress) clearTimeout(g.longPress);
+            // Only once it is a swipe: capturing on press would swallow clicks
+            if (g.horizontal) e.currentTarget.setPointerCapture?.(e.pointerId);
           }
           if (g.horizontal) setDragX(Math.max(0, Math.min(96, dx)));
         }}
         onPointerUp={() => {
           const g = gesture.current;
-          clearGesture();
-          if (!g.fired && g.horizontal && dragX > 72) onDuplicate();
+          if (g.active && g.horizontal && dragX > 72) {
+            haptics.tap();
+            onDuplicate();
+          }
+          g.active = false;
           setDragX(0);
         }}
         onPointerCancel={() => {
-          clearGesture();
+          gesture.current.active = false;
           setDragX(0);
         }}
+        onPointerLeave={() => {
+          if (!gesture.current.horizontal) gesture.current.active = false;
+        }}
       >
-        <div className="min-w-0">
-          <p className="text-[13px] font-bold text-[var(--color-text)] truncate">{item.name}</p>
-          <p className="mt-px text-[11px]" style={{ color: 'var(--color-text-muted)' }}>{sub}</p>
-        </div>
+        <button
+          type="button"
+          aria-label={`Edit ${item.name}, ${sub}`}
+          onClick={e => {
+            // A swipe ends in a click too; detail 0 is the keyboard
+            if (gesture.current.horizontal && e.detail > 0) return;
+            onEdit();
+          }}
+          className="flex-1 min-w-0 min-h-[44px] text-left rounded-lg focus-ring"
+        >
+          <span className="block text-sm font-bold text-[var(--color-text)] truncate">{item.name}</span>
+          <span className="block mt-px text-xs" style={{ color: 'var(--color-text-muted)' }}>{sub}</span>
+        </button>
         <div className="flex items-center gap-1 shrink-0">
-          <span className="text-[11px] font-bold tabular-nums" style={{ color }}>
+          <span className="text-xs font-bold tabular-nums" style={{ color }}>
             {Math.round((item.protein || 0) * qty(item))}g · {Math.round((item.calories || 0) * qty(item))}
           </span>
           <button
             onClick={() => setMenuOpen(o => !o)}
             aria-label={`Actions for ${item.name}`}
+            aria-haspopup="menu"
             aria-expanded={menuOpen}
-            className="p-1.5 rounded-lg tap-target focus-ring"
-            style={{ color: 'var(--color-text-muted)', minWidth: 32, minHeight: 32 }}
+            className="rounded-lg tap-target focus-ring"
+            style={{ color: 'var(--color-text-muted)' }}
           >
             <MoreHorizontal className="w-4 h-4" aria-hidden="true" />
           </button>
@@ -180,10 +200,10 @@ function FoodCard({
                 setMenuOpen(false);
                 action();
               }}
-              className="flex items-center gap-2.5 w-full px-4 py-2.5 text-left text-xs font-semibold focus-ring"
+              className="flex items-center gap-2.5 w-full min-h-[44px] px-4 text-left text-sm font-semibold focus-ring"
               style={{ color: danger ? 'var(--color-danger)' : 'var(--color-text)' }}
             >
-              <Icon className="w-3.5 h-3.5" aria-hidden="true" />
+              <Icon className="w-4 h-4" aria-hidden="true" />
               {label}
             </button>
           ))}
@@ -308,7 +328,7 @@ export function Timeline({ entries, onDuplicate, onEdit, onDelete, onFavorite, o
           color: 'var(--color-text-muted)',
         }}
       >
-        Swipe right to duplicate · hold to edit · ⋯ for all actions
+        Tap to edit · swipe right to duplicate
       </div>
     </div>
   );

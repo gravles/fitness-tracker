@@ -1,16 +1,19 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { format, parseISO, isValid } from 'date-fns';
 import { CalendarRange } from 'lucide-react';
 import { toast } from 'sonner';
 import {
-  getDailyLog, upsertDailyLog, appendFoodItems, getWorkouts, getSettings, addFavoriteFood,
+  getDailyLog, saveFoodOp, getWorkouts, getSettings, addFavoriteFood,
   DailyLog, FoodItem, Workout, UserSettings, isAuthError,
 } from '@/lib/api';
 import { foodTotals } from '@/lib/food-merge';
+import { applyFoodOp, asNewEntry, EntryGoneError, type FoodOp } from '@/lib/food-ops';
+import { MutationQueue } from '@/lib/queue';
+import { SYNCED_EVENT } from '@/components/SyncManager';
 import { getPlannedMealsForRange, logPlannedMealAsEaten, skipPlannedMeal, PlannedMeal } from '@/lib/meal-plan-api';
 import { useLanguage } from '@/components/LanguageProvider';
 import { confirm } from '@/components/ConfirmDialog';
@@ -44,17 +47,15 @@ export default function EatPage() {
     }
     return new Date();
   });
-  const [initialAction] = useState<CaptureAction | null>(() => {
-    const a = searchParams.get('action');
-    return CAPTURE_ACTIONS.includes(a as CaptureAction) ? (a as CaptureAction) : null;
-  });
-
   const [log, setLog] = useState<DailyLog | null>(null);
   const [workouts, setWorkouts] = useState<Workout[]>([]);
   const [planned, setPlanned] = useState<PlannedMeal[]>([]);
   const [settings, setSettings] = useState<UserSettings | null>(null);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [loadError, setLoadError] = useState(false);
+  /** The day `log` belongs to; until it matches the viewed day, nothing is shown as empty */
+  const [loadedDate, setLoadedDate] = useState<string | null>(null);
+  const [queued, setQueued] = useState<FoodOp[]>([]);
   const [shareTarget, setShareTarget] = useState<{ itemType: SharedItemType; payload: SharedPayload } | null>(null);
   const hasPartner = useActivePartners().length > 0;
 
@@ -66,85 +67,95 @@ export default function EatPage() {
 
   const dateStr = format(date, 'yyyy-MM-dd');
 
+  // ?action= comes from the + menu, including when this screen is already open.
+  // Clearing it after use lets the same shortcut be tapped again.
+  const actionParam = searchParams.get('action') as CaptureAction | null;
+  const requestedAction = actionParam && CAPTURE_ACTIONS.includes(actionParam) ? actionParam : null;
+  const handleActionDone = useCallback(() => router.replace('/nutrition', { scroll: false }), [router]);
+
+  const latestLoad = useRef(0);
   const loadDay = useCallback(async () => {
-    try {
-      const [dayLog, dayWorkouts, dayPlanned, userSettings] = await Promise.all([
-        getDailyLog(dateStr).catch(() => null),
-        getWorkouts(dateStr).catch(() => []),
-        getPlannedMealsForRange(dateStr, dateStr),
-        getSettings().catch(() => null),
-      ]);
+    const load = ++latestLoad.current;
+    const [dayLog, dayWorkouts, dayPlanned, userSettings] = await Promise.allSettled([
+      getDailyLog(dateStr),
+      getWorkouts(dateStr),
+      getPlannedMealsForRange(dateStr, dateStr),
+      getSettings(),
+    ]);
+    if (load !== latestLoad.current) return; // the day changed while loading
+
+    if (dayWorkouts.status === 'fulfilled') setWorkouts(dayWorkouts.value);
+    if (dayPlanned.status === 'fulfilled') setPlanned(dayPlanned.value);
+    if (userSettings.status === 'fulfilled') setSettings(userSettings.value);
+    if (dayLog.status === 'fulfilled') {
+      setLog(dayLog.value);
+      setLoadedDate(dateStr);
       setLoadError(false);
-      setLog(dayLog);
-      setWorkouts(dayWorkouts);
-      setPlanned(dayPlanned);
-      setSettings(userSettings);
-    } catch (error) {
-      console.error(error);
-      if (!isAuthError(error)) setLoadError(true);
+    } else {
+      // "Couldn't load" must never look like "nothing logged"
+      console.error(dayLog.reason);
+      if (!isAuthError(dayLog.reason)) setLoadError(true);
     }
+    setQueued(MutationQueue.getQueue().filter(q => q.type === 'FOOD_OP').map(q => q.payload as FoodOp));
   }, [dateStr]);
 
   useEffect(() => {
-    // Async data fetch — state updates land after the awaits, not synchronously
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- state updates land after the awaits
     loadDay();
+    window.addEventListener(SYNCED_EVENT, loadDay);
+    return () => window.removeEventListener(SYNCED_EVENT, loadDay);
   }, [loadDay]);
 
-  const foodItems: FoodItem[] = log?.food_items ?? [];
+  const dayLoaded = loadedDate === dateStr;
+  const dayLog = dayLoaded ? log : null;
 
-  /** Persist a full replacement of the day's food items with recomputed totals. */
-  async function saveFoodItems(items: FoodItem[]) {
-    const totals = foodTotals(items);
-    await upsertDailyLog({
-      date: dateStr,
-      food_items: items,
-      calories: totals.calories,
-      protein_grams: totals.protein,
-      carbs_grams: totals.carbs,
-      fat_grams: totals.fat,
-    });
-    await loadDay();
+  // What the server has, plus changes still waiting on this phone
+  const waiting = queued.filter(op => op.date === dateStr);
+  const foodItems: FoodItem[] = waiting.reduce<FoodItem[]>((items, op) => {
+    try { return applyFoodOp(items, op) ?? items; } catch { return items; }
+  }, dayLog?.food_items ?? []);
+
+  /** Save one change, refresh, and say so if it is only on this phone for now. */
+  async function commit(op: FoodOp, failure: string): Promise<boolean> {
+    try {
+      const { queued: offline } = await saveFoodOp(op);
+      if (offline) toast("You're offline. Saved on this phone, will sync later.");
+      await loadDay();
+      return true;
+    } catch (e) {
+      console.error(e);
+      haptics.error();
+      toast.error(e instanceof EntryGoneError ? e.message : failure);
+      await loadDay();
+      return false;
+    }
   }
 
   async function handleDuplicate(item: FoodItem) {
-    try {
-      // Duplicates always land in TODAY's log, keeping the original entry's
-      // time of day (duplicate yesterday's 08:10 breakfast → today 08:10).
-      const todayStr = format(new Date(), 'yyyy-MM-dd');
-      const copy: FoodItem = { ...item, source: item.source ?? 'manual' };
-      if (item.logged_at) {
-        copy.logged_at = new Date(`${todayStr}T${format(new Date(item.logged_at), 'HH:mm:ss')}`).toISOString();
-      } else {
-        delete copy.logged_at; // legacy item — appendFoodItems stamps "now"
-      }
-      await appendFoodItems(todayStr, [copy]);
-      haptics.success();
-      const time = copy.logged_at ? format(new Date(copy.logged_at), 'HH:mm') : null;
-      toast.success(
-        dateStr === todayStr
-          ? `Duplicated '${item.name}'`
-          : `Added '${item.name}' to today${time ? ` at ${time}` : ''}`
-      );
-      await loadDay();
-      checkAndAwardBadges();
-    } catch (e) {
-      console.error(e);
-      toast.error('Failed to duplicate item');
+    // Duplicates always land in TODAY's log, keeping the original entry's
+    // time of day (duplicate yesterday's 08:10 breakfast → today 08:10).
+    const todayStr = format(new Date(), 'yyyy-MM-dd');
+    const copy = asNewEntry(item, todayStr);
+    if (item.logged_at) {
+      copy.logged_at = new Date(`${todayStr}T${format(new Date(item.logged_at), 'HH:mm:ss')}`).toISOString();
     }
+    if (!await commit({ kind: 'append', date: todayStr, items: [copy] }, "Couldn't duplicate that")) return;
+    haptics.success();
+    toast.success(dateStr === todayStr ? `Added another '${item.name}'` : `Added '${item.name}' to today`, {
+      action: { label: 'Undo', onClick: () => commit({ kind: 'remove', date: todayStr, target: copy }, "Couldn't undo") },
+    });
+    checkAndAwardBadges();
   }
 
   async function handleDelete(index: number) {
     const item = foodItems[index];
     if (!item) return;
-    if (!await confirm({ title: 'Delete entry', message: `Remove '${item.name}' from this day?` })) return;
-    try {
-      await saveFoodItems(foodItems.filter((_, i) => i !== index));
-      haptics.tap();
-    } catch (e) {
-      console.error(e);
-      toast.error('Failed to delete item');
-    }
+    if (!await commit({ kind: 'remove', date: dateStr, target: item }, "Couldn't delete that")) return;
+    haptics.tap();
+    toast(`Removed '${item.name}'`, {
+      duration: 8000,
+      action: { label: 'Undo', onClick: () => commit({ kind: 'append', date: dateStr, items: [item] }, "Couldn't undo") },
+    });
   }
 
   async function handleFavorite(item: FoodItem) {
@@ -166,23 +177,17 @@ export default function EatPage() {
   }
 
   async function handleSaveEdit(updated: FoodItem, targetDate?: string) {
-    if (editingIndex === null) return;
-    try {
-      if (targetDate && targetDate !== dateStr) {
-        // Entry moved to another day: remove here, append there (with its edits)
-        await saveFoodItems(foodItems.filter((_, i) => i !== editingIndex));
-        await appendFoodItems(targetDate, [{ ...updated, source: updated.source ?? 'manual' }]);
-        toast.success(`Moved '${updated.name}' to ${format(new Date(`${targetDate}T00:00:00`), 'EEE, MMM d')}`);
-      } else {
-        const items = [...foodItems];
-        items[editingIndex] = updated;
-        await saveFoodItems(items);
-      }
-      setEditingIndex(null);
-    } catch (e) {
-      console.error(e);
-      toast.error('Failed to save changes');
+    const original = editingIndex === null ? null : foodItems[editingIndex];
+    if (!original) return;
+    setEditingIndex(null);
+    if (targetDate) {
+      // Add first, remove second: if anything fails midway the entry still exists
+      if (!await commit({ kind: 'append', date: targetDate, items: [{ ...updated, id: crypto.randomUUID() }] }, "Couldn't move that")) return;
+      if (!await commit({ kind: 'remove', date: dateStr, target: original }, `Copied, but the original is still on ${format(date, 'MMM d')}`)) return;
+      toast.success(`Moved '${updated.name}' to ${format(new Date(`${targetDate}T00:00:00`), 'EEE, MMM d')}`);
+      return;
     }
+    await commit({ kind: 'replace', date: dateStr, target: original, updated }, "Couldn't save changes");
   }
 
   async function handleLogPlanned(meal: PlannedMeal) {
@@ -248,16 +253,18 @@ export default function EatPage() {
 
   const entries: FeedEntry[] = [...legacy, ...timed.map(x => x.entry), ...plannedEntries];
 
-  const protein = log?.protein_grams ?? 0;
-  const calories = log?.calories ?? 0;
-  const movementMin = workouts.reduce((a, w) => a + (w.duration || 0), 0) || (log?.movement_duration ?? 0);
+  // Totals come from the entries when there are any, so waiting changes count too
+  const totals = foodTotals(foodItems);
+  const protein = foodItems.length ? totals.protein : (dayLog?.protein_grams ?? 0);
+  const calories = foodItems.length ? totals.calories : (dayLog?.calories ?? 0);
+  const movementMin = workouts.reduce((a, w) => a + (w.duration || 0), 0) || (dayLog?.movement_duration ?? 0);
   const chips = buildGoalChips({
     protein,
     targetProtein: settings?.target_protein ?? 0,
     calories,
     targetCalories: settings?.target_calories ?? 0,
     movementMin,
-    movementDone: !!log?.movement_completed,
+    movementDone: !!dayLog?.movement_completed,
     labels: { protein: t.nutrition.protein, calories: t.nutrition.calories, movement: t.dashboard.movement },
   });
   const goalsMet = chips.filter(c => c.met).length;
@@ -290,13 +297,23 @@ export default function EatPage() {
 
       <DateNavigator date={date} setDate={setDate} />
 
-      {loadError ? (
+      {loadError && !dayLoaded ? (
         <LoadError onRetry={loadDay} />
+      ) : !dayLoaded ? (
+        <div aria-label="Loading" className="space-y-3">
+          {[72, 60, 60, 60].map((h, i) => <div key={i} className="skeleton" style={{ height: h, borderRadius: 16 }} />)}
+        </div>
       ) : (
         <>
           <div className="mb-4">
             <GoalChips chips={chips} />
           </div>
+
+          {waiting.length > 0 && (
+            <p role="status" className="mb-3 text-xs font-semibold" style={{ color: 'var(--color-gold-text)' }}>
+              {waiting.length} change{waiting.length > 1 ? 's' : ''} saved on this phone, waiting for a connection
+            </p>
+          )}
 
           {entries.length > 0 ? (
             <>
@@ -335,7 +352,7 @@ export default function EatPage() {
           )}
 
           <div className="mt-4">
-            <DayDetailsCard dateStr={dateStr} log={log} onSaved={loadDay} />
+            <DayDetailsCard dateStr={dateStr} log={dayLog} onSaved={loadDay} />
           </div>
         </>
       )}
@@ -367,7 +384,7 @@ export default function EatPage() {
             className="mx-auto mb-2"
             style={{ width: 36, height: 4, borderRadius: 100, background: 'var(--color-bg-muted)' }}
           />
-          <EatCapture dateStr={dateStr} initialAction={initialAction} onLogged={loadDay} />
+          <EatCapture dateStr={dateStr} requestedAction={requestedAction} onActionHandled={handleActionDone} onLogged={loadDay} />
         </div>
       </div>
 
