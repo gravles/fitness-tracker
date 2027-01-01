@@ -6,6 +6,7 @@ import { useLanguage } from '@/components/LanguageProvider';
 import { format, subDays } from 'date-fns';
 import { getStreak, getMonthlyLogs, getBodyMetricsHistory, DailyLog, UserSettings, isAuthError } from '@/lib/api';
 import { supabase } from '@/lib/supabase';
+import { useOnReturn } from '@/lib/useOnReturn';
 import { checkReminders, checkScheduledWorkouts } from '@/lib/notifications';
 import { SmartCoach } from '@/components/SmartCoach';
 import { OnboardingModal } from '@/components/OnboardingModal';
@@ -79,8 +80,11 @@ export default function Dashboard() {
     loadData();
   }, []);
 
-  async function loadData() {
-    setIsLoading(true);
+  useOnReturn(() => loadData(!loadError));
+
+  /** quiet: update in place, without the skeleton and without replacing good data with an error */
+  async function loadData(quiet = false) {
+    if (!quiet) setIsLoading(true);
     setLoadError(false);
     try {
       const start = format(subDays(today, 7), 'yyyy-MM-dd');
@@ -139,12 +143,14 @@ export default function Dashboard() {
       setWeeklyMovement(perDayMovement.reduce((a, b) => a + b, 0));
 
       // Check if any reminders should be sent
-      checkReminders();
-      checkScheduledWorkouts();
+      if (!quiet) {
+        checkReminders();
+        checkScheduledWorkouts();
+      }
 
     } catch (error) {
       console.error(error);
-      if (!isAuthError(error)) setLoadError(true);
+      if (!quiet && !isAuthError(error)) setLoadError(true);
       // Ensure SmartCoach always has a tip even when data loading fails
       setAdvice(getSmartAdvice([], 0, undefined));
     } finally {
@@ -205,7 +211,7 @@ export default function Dashboard() {
       {isLoading ? (
         <DashboardSkeleton />
       ) : loadError ? (
-        <LoadError onRetry={loadData} />
+        <LoadError onRetry={() => loadData()} />
       ) : (
         <>
           {/* Bento grid — nutrition rings + weight/movement sparklines */}
@@ -250,7 +256,7 @@ export default function Dashboard() {
           <WellnessCheckIn stagger={140} />
 
           {/* Today's coach-planned meals — hidden entirely when none are planned */}
-          <PlannedMealsCard stagger={150} onLogged={loadData} />
+          <PlannedMealsCard stagger={150} onLogged={() => loadData()} />
 
           {/* Today's supplement/medication doses — hidden when none are scheduled */}
           <SupplementDosesCard stagger={160} />
@@ -263,7 +269,7 @@ export default function Dashboard() {
             onClose={() => setShowXPModal(false)}
             lifetimeXP={userLevel.xp}
             currentLevel={userLevel.level}
-            onSync={loadData}
+            onSync={() => loadData()}
             onShare={() => {
               setShowXPModal(false);
               setShowShareModal(true);

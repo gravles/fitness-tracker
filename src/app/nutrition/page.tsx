@@ -19,6 +19,7 @@ import { getPlannedMealsForRange, logPlannedMealAsEaten, skipPlannedMeal, Planne
 import { useLanguage } from '@/components/LanguageProvider';
 import { confirm } from '@/components/ConfirmDialog';
 import { haptics } from '@/lib/haptics';
+import { useOnReturn } from '@/lib/useOnReturn';
 import { checkAndAwardBadges } from '@/lib/badges';
 import { DateNavigator } from '@/components/DateNavigator';
 import { FoodItemEditModal } from '@/components/daily-log/FoodItemEditModal';
@@ -112,6 +113,8 @@ export default function EatPage() {
   useEffect(() => {
     getFoodHistory(format(subDays(new Date(), 28), 'yyyy-MM-dd')).then(setHistory, e => console.error('No usuals available', e));
   }, []);
+
+  useOnReturn(loadDay);
 
   const dayLoaded = loadedDate === dateStr;
   const dayLog = dayLoaded ? log : null;

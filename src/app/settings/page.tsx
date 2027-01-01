@@ -15,6 +15,7 @@ import { TrophyCase } from '@/components/TrophyCase';
 import { ChangelogModal } from '@/components/ChangelogModal';
 import { NotificationSettings } from '@/components/NotificationSettings';
 import { ClaudeConnectorSection } from '@/components/ClaudeConnectorSection';
+import { WidgetSection } from '@/components/WidgetSection';
 import { PairDeviceSection } from '@/components/PairDeviceSection';
 import { HealthConnectSection } from '@/components/HealthConnectSection';
 import { StartingWeightSection } from '@/components/StartingWeightSection';
@@ -974,6 +975,9 @@ export default function SettingsPage() {
                 </p>
                 <ClaudeConnectorSection />
             </section>
+
+            {/* Home screen widget (Android app only, renders nothing elsewhere) */}
+            <WidgetSection connectNow={searchParams.get('widget') === 'connect'} />
 
             {/* Pair a Device */}
             <section className="p-6 rounded-2xl border shadow-sm space-y-4" style={sectionStyle}>

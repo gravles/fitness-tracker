@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
+import { connectWidget, disconnectWidget, pathForDeepLink } from '@/lib/quick-log-widget';
 
 /**
  * CapacitorProvider
@@ -44,6 +45,17 @@ export function CapacitorProvider({ children }: { children: React.ReactNode }) {
             import('@/lib/health-connect')
                 .then(({ syncHealth }) => syncHealth())
                 .catch(() => { /* optional capability */ });
+
+            // ── Home-screen widget (Android) ─────────────────────────────────
+            // Connects a newly placed widget and keeps it on the signed-in account
+            const { data: { subscription } } = supabase.auth.onAuthStateChange(event => {
+                if (event === 'SIGNED_OUT') disconnectWidget();
+                else if (event === 'SIGNED_IN' || event === 'INITIAL_SESSION') {
+                    // Supabase calls must not run inside this callback
+                    setTimeout(() => connectWidget().catch(e => console.error('Widget not connected', e)), 0);
+                }
+            });
+            cleanups.push(() => subscription.unsubscribe());
 
             // ── Push notifications ───────────────────────────────────────────
             // Request permission (iOS shows system prompt; Android auto-grants on 12-)
@@ -89,6 +101,8 @@ export function CapacitorProvider({ children }: { children: React.ReactNode }) {
             // Handles Supabase OTP magic links and any future OAuth callbacks.
             // The URL scheme is configured in capacitor.config.ts as the app bundle ID.
             const urlListener = await App.addListener('appUrlOpen', async ({ url }) => {
+                const path = pathForDeepLink(url);
+                if (path) { router.push(path); return; }
                 if (!url.includes('login-callback') && !url.includes('auth/callback')) return;
 
                 // Normalise the custom-scheme URL so the URL constructor can parse it
