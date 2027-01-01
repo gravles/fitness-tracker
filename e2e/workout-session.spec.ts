@@ -109,6 +109,7 @@ test('correcting an old workout keeps its day, length and the running session', 
     await page.getByRole('button', { name: 'Finish', exact: true }).click();
     await page.getByRole('button', { name: 'Save changes' }).click();
     await expect(page.getByText('Workout updated')).toBeVisible();
+    await expect(page).toHaveURL(/\/schedule/);
     expect(old).toMatchObject({ date: day(-9), duration: 27 });
     expect(backend.db.workout_sets.filter(s => s.reps === 13)).toHaveLength(1);
     expect(backend.db.workout_sets).toHaveLength(4);
