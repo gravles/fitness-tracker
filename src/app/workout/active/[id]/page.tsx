@@ -227,7 +227,8 @@ export default function ActiveWorkoutPage() {
             setSheet(null);
             if (session.editing) {
                 toast.success('Workout updated');
-                router.back();
+                // Not history.back(): a direct link has nothing to go back to
+                router.push('/schedule');
             } else {
                 setSummary({ session, queued, at });
             }
@@ -340,7 +341,7 @@ export default function ActiveWorkoutPage() {
         <main className={frame} style={background}>
             {/* ── Header ── */}
             <header className="px-3 pt-safe-bar pb-2 flex items-center gap-2 border-b border-[var(--color-border-light)]">
-                <button type="button" onClick={() => (session.editing ? router.back() : router.push('/'))} className="tap-target rounded-xl focus-ring text-[var(--color-text)]" aria-label={session.editing ? 'Back without saving' : 'Minimize, keep workout running'}>
+                <button type="button" onClick={() => router.push(session.editing ? '/schedule' : '/')} className="tap-target rounded-xl focus-ring text-[var(--color-text)]" aria-label={session.editing ? 'Back without saving' : 'Minimize, keep workout running'}>
                     <ChevronDown className="w-6 h-6" aria-hidden="true" />
                 </button>
                 <div className="flex-1 min-w-0">
