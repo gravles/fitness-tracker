@@ -73,7 +73,7 @@ export default async function SharePage({ params }: PageProps) {
                     </p>
                     <a
                         href="/"
-                        className="inline-block px-6 py-3 rounded-xl font-bold shadow-lg hover:shadow-xl transition-shadow"
+                        className="hit-area inline-block px-6 py-3 rounded-xl font-bold shadow-lg hover:shadow-xl transition-shadow"
                         style={{ background: '#e0b35a', color: '#060a13' }}
                     >
                         Get Started Free

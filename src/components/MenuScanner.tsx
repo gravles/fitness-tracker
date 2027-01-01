@@ -93,7 +93,7 @@ export function MenuScanner({ onClose, onLog }: MenuScannerProps) {
         content = (
             <div role="dialog" aria-modal="true" aria-label="Scan menu" className="fixed inset-0 bg-black" style={{ zIndex: 'var(--z-modal)' }}>
                 <div className="absolute top-4 right-4 z-10">
-                    <button onClick={onClose} className="p-2 bg-black/50 text-white rounded-full">
+                    <button onClick={onClose} className="hit-area p-2 bg-black/50 text-white rounded-full">
                         <X className="w-6 h-6" />
                     </button>
                 </div>
@@ -106,7 +106,7 @@ export function MenuScanner({ onClose, onLog }: MenuScannerProps) {
                 <div className="absolute bottom-10 left-0 right-0 flex justify-center">
                     <button
                         onClick={() => pdfInputRef.current?.click()}
-                        className="flex items-center gap-2 bg-white/10 text-white px-5 py-3 rounded-full text-sm font-bold backdrop-blur-md border border-white/20 active:scale-95 transition-all"
+                        className="hit-area flex items-center gap-2 bg-white/10 text-white px-5 py-3 rounded-full text-sm font-bold backdrop-blur-md border border-white/20 active:scale-95 transition-all"
                     >
                         <FileText className="w-4 h-4" /> Upload PDF Menu
                     </button>
@@ -123,7 +123,7 @@ export function MenuScanner({ onClose, onLog }: MenuScannerProps) {
     } else if (step === 'analyzing') {
         content = (
             <div role="dialog" aria-modal="true" aria-label="Analyzing menu" className="fixed inset-0 bg-black/90 backdrop-blur flex flex-col items-center justify-center text-white" style={{ zIndex: 'var(--z-modal)' }}>
-                <ChefHat className="w-16 h-16 animate-bounce mb-4" style={{ color: 'var(--color-gold)' }} />
+                <ChefHat className="w-16 h-16 animate-bounce mb-4" style={{ color: 'var(--color-gold-text)' }} />
                 <h3 className="text-xl font-bold mb-2">Analyzing Menu...</h3>
                 <p className="text-white/60 text-sm">Finding high-protein gems</p>
             </div>
@@ -134,9 +134,9 @@ export function MenuScanner({ onClose, onLog }: MenuScannerProps) {
                 {/* Header */}
                 <div className="bg-[var(--color-surface-elevated)] p-4 border-b border-[var(--color-border-light)] flex justify-between items-center shadow-sm">
                     <h3 className="font-bold text-lg flex items-center gap-2 text-[var(--color-text)]">
-                        <Sparkles className="w-5 h-5" style={{ color: 'var(--color-gold)' }} /> Best Options
+                        <Sparkles className="w-5 h-5" style={{ color: 'var(--color-gold-text)' }} /> Best Options
                     </h3>
-                    <button onClick={onClose} className="p-2 bg-[var(--color-bg-subtle)] rounded-full hover:bg-[var(--color-bg-muted)]">
+                    <button onClick={onClose} className="hit-area p-2 bg-[var(--color-bg-subtle)] rounded-full hover:bg-[var(--color-bg-muted)]">
                         <X className="w-5 h-5 text-[var(--color-text-muted)]" />
                     </button>
                 </div>
@@ -152,7 +152,7 @@ export function MenuScanner({ onClose, onLog }: MenuScannerProps) {
                             <div key={idx} className="bg-[var(--color-surface-elevated)] p-5 rounded-2xl shadow-sm border border-[var(--color-border-light)] relative overflow-hidden">
                                 {idx === 0 && (
                                     <div
-                                        className="absolute top-0 right-0 text-[10px] font-bold px-3 py-1 rounded-bl-xl"
+                                        className="absolute top-0 right-0 text-xs font-bold px-3 py-1 rounded-bl-xl"
                                         style={{ background: 'var(--color-gold)', color: 'var(--color-navy)' }}
                                     >
                                         TOP PICK
@@ -180,7 +180,7 @@ export function MenuScanner({ onClose, onLog }: MenuScannerProps) {
                                             carbs: rec.carbs,
                                             fat: rec.fat
                                         })}
-                                        className="text-white px-5 py-2.5 rounded-xl font-bold text-sm shadow-lg active:scale-95 transition-all flex items-center gap-2"
+                                        className="hit-area text-white px-5 py-2.5 rounded-xl font-bold text-sm shadow-lg active:scale-95 transition-all flex items-center gap-2"
                                         style={{ background: 'var(--color-navy)' }}
                                     >
                                         Log Meal <Check className="w-4 h-4" />

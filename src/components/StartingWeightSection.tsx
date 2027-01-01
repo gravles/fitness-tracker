@@ -95,7 +95,7 @@ export function StartingWeightSection({ weightUnit }: StartingWeightSectionProps
                         {t.settings.targets.startingWeight}
                     </p>
                     <p className="font-bold text-lg flex items-center gap-1.5" style={{ color: 'var(--color-text)' }}>
-                        <Scale className="w-4 h-4" style={{ color: 'var(--color-gold)' }} aria-hidden="true" />
+                        <Scale className="w-4 h-4" style={{ color: 'var(--color-gold-text)' }} aria-hidden="true" />
                         {toDisplay(firstWeight)} {unitLabel}
                         <span className="text-sm font-normal" style={{ color: 'var(--color-text-muted)' }}>· {dateLabel}</span>
                     </p>
@@ -110,13 +110,13 @@ export function StartingWeightSection({ weightUnit }: StartingWeightSectionProps
                     className="p-3 rounded-xl flex items-start gap-2 text-sm"
                     style={{ background: 'var(--color-gold-muted)', color: 'var(--color-text)' }}
                 >
-                    <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" style={{ color: 'var(--color-gold)' }} aria-hidden="true" />
+                    <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" style={{ color: 'var(--color-gold-text)' }} aria-hidden="true" />
                     <div className="space-y-2">
                         <p>{t.settings.targets.looksLikeKg.replace('{next}', `${toDisplay(next!)} ${unitLabel}`)}</p>
                         <button
                             onClick={() => save(kgFixLbs, t.settings.targets.startingWeightUpdated)}
                             disabled={busy}
-                            className="px-3 py-1.5 rounded-lg font-bold text-xs disabled:opacity-60"
+                            className="hit-area px-3 py-1.5 rounded-lg font-bold text-xs disabled:opacity-60"
                             style={{ background: 'var(--color-gold)', color: 'var(--color-navy)' }}
                         >
                             {t.settings.targets.fixTo.replace('{value}', `${toDisplay(kgFixLbs)} ${unitLabel}`)}
@@ -150,15 +150,15 @@ export function StartingWeightSection({ weightUnit }: StartingWeightSectionProps
                         <button
                             onClick={handleSave}
                             disabled={busy || !(parseFloat(value) > 0)}
-                            className="flex-1 py-2.5 rounded-xl font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-60"
-                            style={{ background: 'var(--color-primary)', color: 'white' }}
+                            className="hit-area flex-1 py-2.5 rounded-xl font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-60"
+                            style={{ background: 'var(--color-primary-strong)', color: 'white' }}
                         >
                             {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : t.common.save}
                         </button>
                         <button
                             onClick={() => { setEditing(false); setValue(''); }}
                             disabled={busy}
-                            className="flex-1 py-2.5 rounded-xl font-bold text-sm"
+                            className="hit-area flex-1 py-2.5 rounded-xl font-bold text-sm"
                             style={{ background: 'var(--color-bg-subtle)', color: 'var(--color-text)' }}
                         >
                             {t.common.cancel}
@@ -167,7 +167,7 @@ export function StartingWeightSection({ weightUnit }: StartingWeightSectionProps
                     <button
                         onClick={handleRemove}
                         disabled={busy}
-                        className="w-full text-sm font-medium py-1"
+                        className="hit-area w-full text-sm font-medium py-1"
                         style={{ color: 'var(--color-danger, #e5484d)' }}
                     >
                         {t.settings.targets.removeStartingWeight}
@@ -176,7 +176,7 @@ export function StartingWeightSection({ weightUnit }: StartingWeightSectionProps
             ) : (
                 <button
                     onClick={() => { setValue(String(toDisplay(firstWeight))); setEditing(true); }}
-                    className="w-full py-2.5 rounded-xl font-bold text-sm border"
+                    className="hit-area w-full py-2.5 rounded-xl font-bold text-sm border"
                     style={{ borderColor: 'var(--color-border)', color: 'var(--color-text)' }}
                 >
                     {t.settings.targets.resetStartingWeight}

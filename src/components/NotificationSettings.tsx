@@ -348,14 +348,14 @@ export function NotificationSettings() {
                                 />
                                 <button
                                     onClick={() => { haptics.tap(); updateReminder(r.id, { enabled: !r.enabled }); }}
-                                    className="w-10 h-6 rounded-full transition-colors flex-shrink-0"
+                                    className="hit-area w-10 h-6 rounded-full transition-colors flex-shrink-0"
                                     style={{ background: r.enabled ? 'var(--color-primary)' : 'var(--color-bg-muted)' }}
                                 >
                                     <div className={`w-4 h-4 bg-white rounded-full shadow transition-transform ml-1 ${r.enabled ? 'translate-x-4' : 'translate-x-0'}`} />
                                 </button>
                                 <button
                                     onClick={() => removeReminder(r.id)}
-                                    className="p-1.5 rounded-lg transition-colors flex-shrink-0"
+                                    className="hit-area p-1.5 rounded-lg transition-colors flex-shrink-0"
                                     style={{ color: 'var(--color-text-muted)' }}
                                     aria-label="Remove reminder"
                                 >
@@ -383,7 +383,7 @@ export function NotificationSettings() {
 
                     <button
                         onClick={addReminder}
-                        className="w-full py-3 rounded-2xl border border-dashed flex items-center justify-center gap-2 text-sm font-medium transition-all"
+                        className="hit-area w-full py-3 rounded-2xl border border-dashed flex items-center justify-center gap-2 text-sm font-medium transition-all"
                         style={{ borderColor: 'var(--color-border)', color: 'var(--color-text-muted)' }}
                     >
                         <Plus className="w-4 h-4" />
@@ -394,7 +394,7 @@ export function NotificationSettings() {
                     <button
                         onClick={sendTestNotification}
                         disabled={testing}
-                        className="w-full py-3 rounded-2xl flex items-center justify-center gap-2 text-sm font-bold transition-all active:scale-95"
+                        className="hit-area w-full py-3 rounded-2xl flex items-center justify-center gap-2 text-sm font-bold transition-all active:scale-95"
                         style={{ background: 'var(--color-bg-subtle)', color: 'var(--color-text-muted)', border: '1px solid var(--color-border)' }}
                     >
                         {testing

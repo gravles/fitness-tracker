@@ -25,13 +25,13 @@ export function HabitsSection({ habits, setHabits, availableHabits }: HabitsSect
         return (
             <section className="bg-[var(--color-surface-elevated)] p-6 rounded-2xl border border-[var(--color-border-light)] shadow-sm">
                 <h3 className="text-lg font-bold mb-4 flex items-center gap-2 text-[var(--color-text)]">
-                    <CheckSquare className="w-5 h-5 text-[var(--color-success)]" aria-hidden="true" /> {t.habits.title}
+                    <CheckSquare className="w-5 h-5 text-[var(--color-success-text)]" aria-hidden="true" /> {t.habits.title}
                 </h3>
                 <div className="text-center py-6">
                     <p className="text-[var(--color-text-muted)] mb-3">{t.habits.noHabits}</p>
                     <Link
                         href="/settings"
-                        className="inline-flex items-center gap-2 px-4 py-2 rounded-xl font-medium transition-colors text-[var(--color-text)]"
+                        className="hit-area inline-flex items-center gap-2 px-4 py-2 rounded-xl font-medium transition-colors text-[var(--color-text)]"
                         style={{ background: 'var(--color-bg-subtle)' }}
                     >
                         <Settings className="w-4 h-4" />
@@ -45,7 +45,7 @@ export function HabitsSection({ habits, setHabits, availableHabits }: HabitsSect
     return (
         <section className="bg-[var(--color-surface-elevated)] p-6 rounded-2xl border border-[var(--color-border-light)] shadow-sm">
             <h3 className="text-lg font-bold mb-4 flex items-center gap-2 text-[var(--color-text)]">
-                <CheckSquare className="w-5 h-5 text-[var(--color-success)]" aria-hidden="true" /> {t.habits.title}
+                <CheckSquare className="w-5 h-5 text-[var(--color-success-text)]" aria-hidden="true" /> {t.habits.title}
             </h3>
             <div className="grid grid-cols-2 gap-3">
                 {availableHabits.map((habit) => {
@@ -54,11 +54,11 @@ export function HabitsSection({ habits, setHabits, availableHabits }: HabitsSect
                         <button
                             key={habit}
                             onClick={() => toggleHabit(habit)}
-                            className="p-3 rounded-xl border text-left transition-all flex items-center justify-between"
+                            className="hit-area p-3 rounded-xl border text-left transition-all flex items-center justify-between"
                             style={isCompleted ? {
                                 background: 'var(--color-success-muted, rgba(34,197,94,0.08))',
                                 borderColor: 'var(--color-success)',
-                                color: 'var(--color-success)',
+                                color: 'var(--color-success-text)',
                             } : {
                                 background: 'var(--color-bg-subtle)',
                                 borderColor: 'var(--color-border-light)',

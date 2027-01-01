@@ -84,7 +84,8 @@ export default function CalendarPage() {
                 >
                     <button
                         onClick={() => setCurrentDate(subMonths(currentDate, 1))}
-                        className="w-9 h-9 flex items-center justify-center rounded-full transition-all"
+                        aria-label="Previous month"
+                        className="hit-area w-9 h-9 flex items-center justify-center rounded-full transition-all"
                         style={{ color: 'var(--color-text-muted)' }}
                         onMouseEnter={e => e.currentTarget.style.color = 'var(--color-text)'}
                         onMouseLeave={e => e.currentTarget.style.color = 'var(--color-text-muted)'}
@@ -99,7 +100,8 @@ export default function CalendarPage() {
                     </span>
                     <button
                         onClick={() => setCurrentDate(addMonths(currentDate, 1))}
-                        className="w-9 h-9 flex items-center justify-center rounded-full transition-all"
+                        aria-label="Next month"
+                        className="hit-area w-9 h-9 flex items-center justify-center rounded-full transition-all"
                         style={{ color: 'var(--color-text-muted)' }}
                         onMouseEnter={e => e.currentTarget.style.color = 'var(--color-text)'}
                         onMouseLeave={e => e.currentTarget.style.color = 'var(--color-text-muted)'}
@@ -133,11 +135,11 @@ export default function CalendarPage() {
                         borderColor: 'rgba(34,197,94,0.2)',
                     }}
                 >
-                    <Utensils className="w-5 h-5 mb-1" style={{ color: 'var(--color-success)' }} />
+                    <Utensils className="w-5 h-5 mb-1" style={{ color: 'var(--color-success-text)' }} />
                     <span className="text-2xl font-black" style={{ color: 'var(--color-text)' }}>
                         {stats.avgProtein}g
                     </span>
-                    <span className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--color-success)' }}>
+                    <span className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--color-success-text)' }}>
                         Avg Protein
                     </span>
                 </div>
@@ -148,11 +150,11 @@ export default function CalendarPage() {
                         borderColor: 'var(--color-gold-border)',
                     }}
                 >
-                    <Star className="w-5 h-5 mb-1" style={{ color: 'var(--color-gold)' }} />
+                    <Star className="w-5 h-5 mb-1" style={{ color: 'var(--color-gold-text)' }} />
                     <span className="text-2xl font-black" style={{ color: 'var(--color-text)' }}>
                         {stats.perfectDays}
                     </span>
-                    <span className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--color-gold)' }}>
+                    <span className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--color-gold-text)' }}>
                         Perfect Days
                     </span>
                 </div>
@@ -191,12 +193,12 @@ export default function CalendarPage() {
                         const ate = hasFood(log);
 
                         return (
-                            <Link key={dateStr} href={`/log?date=${dateStr}`} className="group relative">
+                            <Link key={dateStr} href={`/nutrition?date=${dateStr}`} className="group hit-area focus-ring rounded-xl">
                                 <div
                                     className="aspect-square flex flex-col items-center justify-start pt-1 rounded-xl transition-all"
                                     style={
                                         isCurrent
-                                            ? { background: 'var(--color-primary)', boxShadow: '0 4px 12px rgba(77,137,226,0.3)' }
+                                            ? { background: 'var(--color-primary-strong)', boxShadow: '0 4px 12px rgba(77,137,226,0.3)' }
                                             : isMissed
                                             ? { background: 'var(--color-bg-subtle)' }
                                             : {}
@@ -269,15 +271,15 @@ export default function CalendarPage() {
                 </div>
                 <div className="flex items-center gap-1.5">
                     <div
-                        className="w-6 h-6 rounded-lg flex items-center justify-center text-[9px]"
+                        className="w-6 h-6 rounded-lg flex items-center justify-center text-xs"
                         style={{ background: 'var(--color-bg-subtle)', color: 'var(--color-text-muted)' }}
                     ><X className="w-3 h-3" aria-hidden="true" /></div>
                     Missed
                 </div>
                 <div className="flex items-center gap-1.5">
                     <div
-                        className="w-6 h-6 rounded-lg flex items-center justify-center text-[9px] text-white"
-                        style={{ background: 'var(--color-primary)' }}
+                        className="w-6 h-6 rounded-lg flex items-center justify-center text-xs text-white"
+                        style={{ background: 'var(--color-primary-strong)' }}
                     >
                         Today
                     </div>

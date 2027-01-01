@@ -188,7 +188,7 @@ export default function Dashboard() {
 
       <div className="px-1 pb-0.5">
         <p
-          className="text-[11px] font-semibold uppercase"
+          className="text-xs font-semibold uppercase"
           style={{ letterSpacing: '0.12em', color: 'var(--color-gold-text)' }}
         >
           {format(today, 'EEEE · MMM d')}
@@ -224,7 +224,7 @@ export default function Dashboard() {
               value={
                 <>
                   {weeklyMovement}
-                  <span className="text-[11px] font-normal text-[var(--color-text-muted)]"> min/wk</span>
+                  <span className="text-xs font-normal text-[var(--color-text-muted)]"> min/wk</span>
                 </>
               }
               points={movementSeries}

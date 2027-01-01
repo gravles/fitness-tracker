@@ -31,7 +31,7 @@ export function PlannedMealRow({ meal, isLogging, onLog }: { meal: PlannedMeal; 
             style={{ borderColor: 'var(--color-border-light)', background: 'var(--color-bg-subtle)' }}
         >
             <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider" style={{ color: 'var(--color-text-muted)' }}>
+                <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--color-text-muted)' }}>
                     <span>{slotLabel(meal.slot)}</span>
                     {meal.scheduled_time && <span>· {meal.scheduled_time.slice(0, 5)}</span>}
                 </div>
@@ -45,8 +45,8 @@ export function PlannedMealRow({ meal, isLogging, onLog }: { meal: PlannedMeal; 
                 <button
                     onClick={onLog}
                     disabled={isLogging}
-                    className="flex-shrink-0 px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1 transition-all active:scale-95"
-                    style={{ background: 'var(--color-primary)', color: 'white' }}
+                    className="hit-area flex-shrink-0 px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1 transition-all active:scale-95"
+                    style={{ background: 'var(--color-primary-strong)', color: 'white' }}
                 >
                     {isLogging
                         ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -55,7 +55,7 @@ export function PlannedMealRow({ meal, isLogging, onLog }: { meal: PlannedMeal; 
                 </button>
             )}
             {meal.status === 'logged' && (
-                <span className="flex-shrink-0 flex items-center gap-1 text-xs font-semibold" style={{ color: 'var(--color-success)' }}>
+                <span className="flex-shrink-0 flex items-center gap-1 text-xs font-semibold" style={{ color: 'var(--color-success-text)' }}>
                     <CheckCircle2 className="w-4 h-4" aria-hidden="true" /> {t.dashboard.mealLogged}
                 </span>
             )}
@@ -101,7 +101,7 @@ export function PlannedMealsCard({ stagger, onLogged }: { stagger?: number; onLo
     return (
         <Card stagger={stagger} aria-label={t.dashboard.plannedMeals}>
             <div className="flex items-center gap-2 mb-3">
-                <Salad className="w-4 h-4" style={{ color: 'var(--color-success)' }} aria-hidden="true" />
+                <Salad className="w-4 h-4" style={{ color: 'var(--color-success-text)' }} aria-hidden="true" />
                 <h3 className="font-semibold text-sm text-[var(--color-text)] uppercase tracking-wide">{t.dashboard.plannedMeals}</h3>
             </div>
 

@@ -11,9 +11,9 @@ const primaryStyle = { background: 'var(--color-primary-strong)' };
 const secondaryStyle = { background: 'var(--color-bg-muted)', color: 'var(--color-text)' };
 
 /** Resume the running workout, start today's, or see what's coming. */
-export function UpNextCard() {
+export function UpNextCard({ onWorkoutTab = false }: { onWorkoutTab?: boolean }) {
   const { t } = useLanguage();
-  const { session, workout, isForToday, hasShort, resume, start, openSchedule } = useNextWorkout();
+  const { session, workout, isForToday, hasShort, resume, start, startEmpty, openSchedule } = useNextWorkout();
 
   let label: string = t.dashboard.nextWorkout;
   let title: string = t.dashboard.noneScheduled;
@@ -51,6 +51,8 @@ export function UpNextCard() {
           <button onClick={resume} className={primary} style={primaryStyle} aria-label={`Resume ${session.title}`}>Resume</button>
         ) : isForToday ? (
           <button onClick={() => start()} className={primary} style={primaryStyle} aria-label={`Start ${workout!.title}`}>Start</button>
+        ) : onWorkoutTab ? (
+          <button onClick={startEmpty} className={secondary} style={secondaryStyle}>Start empty</button>
         ) : (
           <button onClick={openSchedule} className={secondary} style={secondaryStyle}>{workout ? 'View' : 'Plan'}</button>
         )}

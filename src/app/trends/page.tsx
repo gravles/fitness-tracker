@@ -10,7 +10,7 @@ import {
 import { Loader2, TrendingUp, Scale, Camera, Calendar, Activity, RefreshCw, Flame, Moon, Beer, Flower2, ChartNoAxesColumn, BicepsFlexed, Zap, Bone, Hexagon } from 'lucide-react';
 import { toast } from 'sonner';
 import Link from 'next/link';
-import { LoadError } from '@/components/ui';
+import { LoadError, SegmentedTabs } from '@/components/ui';
 import { useTabParam } from '@/lib/useTabParam';
 import { TabPageSkeleton } from '@/components/Skeleton';
 import { ExerciseProgressChart } from '@/components/analytics/ExerciseProgressChart';
@@ -303,7 +303,7 @@ export default function TrendsPage() {
                     >
                         <button
                             onClick={() => toggleUnit('imperial')}
-                            className="px-2.5 py-1 transition-all"
+                            className="tap-target px-3 transition-all focus-ring"
                             style={unit === 'imperial'
                                 ? { background: 'var(--color-gold-muted)', color: 'var(--color-gold-text)' }
                                 : { background: 'transparent', color: 'var(--color-text-muted)' }
@@ -311,7 +311,7 @@ export default function TrendsPage() {
                         >lbs</button>
                         <button
                             onClick={() => toggleUnit('metric')}
-                            className="px-2.5 py-1 transition-all"
+                            className="tap-target px-3 transition-all focus-ring"
                             style={unit === 'metric'
                                 ? { background: 'var(--color-gold-muted)', color: 'var(--color-gold-text)' }
                                 : { background: 'transparent', color: 'var(--color-text-muted)' }
@@ -324,7 +324,7 @@ export default function TrendsPage() {
                     <button
                         onClick={handleSyncWithings}
                         disabled={syncingWithings}
-                        className="flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-bold transition-kinetic active:scale-95 disabled:opacity-50 focus-ring"
+                        className="hit-area flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-bold transition-kinetic active:scale-95 disabled:opacity-50 focus-ring"
                         style={{ background: 'var(--color-primary-muted)', color: 'var(--color-primary)', border: '1px solid color-mix(in srgb, var(--color-primary) 30%, transparent)' }}
                         aria-label="Sync weight from Withings"
                         title="Sync weight from Withings"
@@ -336,7 +336,7 @@ export default function TrendsPage() {
                     </button>
                     <Link
                         href="/progress"
-                        className="p-2 rounded-full transition-all focus-ring"
+                        className="hit-area p-2 rounded-full transition-all focus-ring"
                         style={{ background: 'var(--color-gold-muted)', color: 'var(--color-gold-text)' }}
                         aria-label="Progress Photos"
                     >
@@ -344,7 +344,7 @@ export default function TrendsPage() {
                     </Link>
                     <Link
                         href="/calendar"
-                        className="p-2 rounded-full transition-all focus-ring"
+                        className="hit-area p-2 rounded-full transition-all focus-ring"
                         style={{ background: 'var(--color-primary-muted)', color: 'var(--color-primary)' }}
                         aria-label="History"
                     >
@@ -352,7 +352,7 @@ export default function TrendsPage() {
                     </Link>
                     <Link
                         href="/metrics"
-                        className="text-xs font-bold px-3 py-2 rounded-full focus-ring flex items-center"
+                        className="hit-area text-xs font-bold px-3 py-2 rounded-full focus-ring flex items-center"
                         style={{ background: 'var(--color-gold-muted)', color: 'var(--color-gold-text)', border: '1px solid var(--color-gold-border)' }}
                     >
                         Log Body
@@ -360,44 +360,9 @@ export default function TrendsPage() {
                 </div>
             </div>
 
-            {/* Range Selector */}
-            <div className="flex gap-2">
-                {RANGES.map(r => (
-                    <button
-                        key={r.days}
-                        onClick={() => setRange(r.days)}
-                        className="flex-1 py-1.5 text-sm font-bold rounded-lg transition-all"
-                        style={
-                            range === r.days
-                                ? { background: 'var(--color-navy)', color: 'var(--color-gold)' }
-                                : { background: 'var(--color-bg-subtle)', color: 'var(--color-text-muted)' }
-                        }
-                    >
-                        {r.label}
-                    </button>
-                ))}
-            </div>
+            <SegmentedTabs aria-label="Trend sections" options={tabs.map(({ id, label }) => ({ value: id, label }))} value={activeTab} onChange={setActiveTab} />
 
-            {/* Tab Switcher — 4 tabs */}
-            <div
-                className="flex p-1 rounded-xl w-full"
-                style={{ background: 'var(--color-bg-subtle)' }}
-            >
-                {tabs.map(tab => (
-                    <button
-                        key={tab.id}
-                        onClick={() => setActiveTab(tab.id)}
-                        className="flex-1 py-2 text-sm font-bold rounded-lg transition-all"
-                        style={
-                            activeTab === tab.id
-                                ? { background: 'var(--color-surface-elevated)', color: 'var(--color-text)', boxShadow: '0 1px 4px rgba(0,0,0,0.1)' }
-                                : { color: 'var(--color-text-muted)' }
-                        }
-                    >
-                        {tab.label}
-                    </button>
-                ))}
-            </div>
+            <SegmentedTabs kind="filter" aria-label="Time range" options={RANGES.map(({ days, label }) => ({ value: days, label }))} value={range} onChange={setRange} />
 
             {loading ? (
                 <TabPageSkeleton cards={4} />
@@ -425,7 +390,7 @@ export default function TrendsPage() {
                                         style={{ background: 'var(--color-surface-elevated)', border: '1px solid var(--color-border-light)' }}
                                     >
                                         <div className="text-xl font-bold" style={{ color: 'var(--color-text)' }}>{stat.value}</div>
-                                        <div className="text-[10px] font-semibold uppercase tracking-wide mt-0.5" style={{ color: 'var(--color-text-muted)' }}>{stat.label}</div>
+                                        <div className="text-xs font-semibold uppercase tracking-wide mt-0.5" style={{ color: 'var(--color-text-muted)' }}>{stat.label}</div>
                                     </div>
                                 ))}
                             </div>
@@ -434,10 +399,10 @@ export default function TrendsPage() {
                             <ChartCard title="Protein Intake" icon={<TrendingUp className="w-5 h-5" style={{ color: 'var(--color-primary)' }} />}>
                                 <BarChart data={proteinData}>
                                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--color-border-light)" />
-                                    <XAxis dataKey="date" tick={{ fontSize: 10, fill: 'var(--color-text-muted)' }} interval={interval} axisLine={false} tickLine={false} />
-                                    <YAxis width={30} tick={{ fontSize: 10, fill: 'var(--color-text-muted)' }} axisLine={false} tickLine={false} />
+                                    <XAxis dataKey="date" tick={{ fontSize: 12, fill: 'var(--color-text-muted)' }} interval={interval} axisLine={false} tickLine={false} />
+                                    <YAxis width={30} tick={{ fontSize: 12, fill: 'var(--color-text-muted)' }} axisLine={false} tickLine={false} />
                                     <Tooltip contentStyle={tooltipStyle} />
-                                    <ReferenceLine y={proteinGoal} stroke="var(--color-success)" strokeDasharray="4 4" label={{ value: `Goal ${proteinGoal}g`, fontSize: 10, fill: 'var(--color-success)' }} />
+                                    <ReferenceLine y={proteinGoal} stroke="var(--color-success)" strokeDasharray="4 4" label={{ value: `Goal ${proteinGoal}g`, fontSize: 12, fill: 'var(--color-success-text)' }} />
                                     <Bar dataKey="protein" fill="var(--color-primary)" radius={[3, 3, 0, 0]} name="Protein (g)" />
                                 </BarChart>
                             </ChartCard>
@@ -446,11 +411,11 @@ export default function TrendsPage() {
                             <ChartCard title="Calories" icon={<Flame className="w-5 h-5 text-[var(--chart-5)]" aria-hidden="true" />}>
                                 <BarChart data={caloriesData}>
                                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--color-border-light)" />
-                                    <XAxis dataKey="date" tick={{ fontSize: 10, fill: 'var(--color-text-muted)' }} interval={interval} axisLine={false} tickLine={false} />
-                                    <YAxis width={35} tick={{ fontSize: 10, fill: 'var(--color-text-muted)' }} axisLine={false} tickLine={false} />
+                                    <XAxis dataKey="date" tick={{ fontSize: 12, fill: 'var(--color-text-muted)' }} interval={interval} axisLine={false} tickLine={false} />
+                                    <YAxis width={35} tick={{ fontSize: 12, fill: 'var(--color-text-muted)' }} axisLine={false} tickLine={false} />
                                     <Tooltip contentStyle={tooltipStyle} />
                                     {settings?.target_calories && (
-                                        <ReferenceLine y={settings.target_calories} stroke="var(--color-gold)" strokeDasharray="4 4" label={{ value: `Goal ${settings.target_calories}`, fontSize: 10, fill: 'var(--color-gold)' }} />
+                                        <ReferenceLine y={settings.target_calories} stroke="var(--color-gold)" strokeDasharray="4 4" label={{ value: `Goal ${settings.target_calories}`, fontSize: 12, fill: 'var(--color-gold-text)' }} />
                                     )}
                                     <Bar dataKey="calories" fill="var(--color-gold)" radius={[3, 3, 0, 0]} name="Calories" />
                                 </BarChart>
@@ -461,10 +426,10 @@ export default function TrendsPage() {
                                 <ChartCard title="Sleep Quality vs Energy" icon={<Moon className="w-5 h-5 text-[var(--chart-3)]" aria-hidden="true" />}>
                                     <ComposedChart data={sleepEnergyData}>
                                         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--color-border-light)" />
-                                        <XAxis dataKey="date" tick={{ fontSize: 10, fill: 'var(--color-text-muted)' }} interval={interval} axisLine={false} tickLine={false} />
-                                        <YAxis domain={[0, 5]} ticks={[1, 2, 3, 4, 5]} width={20} tick={{ fontSize: 10, fill: 'var(--color-text-muted)' }} axisLine={false} tickLine={false} />
+                                        <XAxis dataKey="date" tick={{ fontSize: 12, fill: 'var(--color-text-muted)' }} interval={interval} axisLine={false} tickLine={false} />
+                                        <YAxis domain={[0, 5]} ticks={[1, 2, 3, 4, 5]} width={20} tick={{ fontSize: 12, fill: 'var(--color-text-muted)' }} axisLine={false} tickLine={false} />
                                         <Tooltip contentStyle={tooltipStyle} />
-                                        <Legend wrapperStyle={{ fontSize: 11, color: 'var(--color-text-muted)' }} />
+                                        <Legend wrapperStyle={{ fontSize: 12 }} formatter={name => <span style={{ color: 'var(--color-text-secondary)' }}>{name}</span>} />
                                         <Line type="monotone" dataKey="sleep"  stroke="var(--color-navy)" strokeWidth={2} dot={false} name="Sleep"  connectNulls />
                                         <Line type="monotone" dataKey="energy" stroke="var(--color-gold)" strokeWidth={2} dot={false} name="Energy" connectNulls />
                                     </ComposedChart>
@@ -475,8 +440,8 @@ export default function TrendsPage() {
                             <ChartCard title="Alcohol Consumption" icon={<Beer className="w-5 h-5 text-[var(--chart-5)]" aria-hidden="true" />}>
                                 <BarChart data={alcoholData}>
                                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--color-border-light)" />
-                                    <XAxis dataKey="date" tick={{ fontSize: 10, fill: 'var(--color-text-muted)' }} interval={interval} axisLine={false} tickLine={false} />
-                                    <YAxis width={20} tick={{ fontSize: 10, fill: 'var(--color-text-muted)' }} axisLine={false} tickLine={false} allowDecimals={false} />
+                                    <XAxis dataKey="date" tick={{ fontSize: 12, fill: 'var(--color-text-muted)' }} interval={interval} axisLine={false} tickLine={false} />
+                                    <YAxis width={20} tick={{ fontSize: 12, fill: 'var(--color-text-muted)' }} axisLine={false} tickLine={false} allowDecimals={false} />
                                     <Tooltip contentStyle={tooltipStyle} />
                                     <Bar dataKey="drinks" fill="var(--color-gold)" radius={[3, 3, 0, 0]} name="Drinks" />
                                 </BarChart>
@@ -487,7 +452,7 @@ export default function TrendsPage() {
                                 <ChartCard title="Cycle Phase vs Workout Duration" icon={<Flower2 className="w-5 h-5 text-[var(--chart-6)]" aria-hidden="true" />}>
                                     <BarChart data={cycleData}>
                                         <XAxis dataKey="flow" tick={{ fontSize: 12, fill: 'var(--color-text-muted)' }} axisLine={false} tickLine={false} />
-                                        <YAxis width={30} tick={{ fontSize: 10, fill: 'var(--color-text-muted)' }} axisLine={false} tickLine={false} />
+                                        <YAxis width={30} tick={{ fontSize: 12, fill: 'var(--color-text-muted)' }} axisLine={false} tickLine={false} />
                                         <Tooltip contentStyle={tooltipStyle} />
                                         <Bar dataKey="avgDuration" fill="var(--chart-6)" radius={[3, 3, 0, 0]} name="Avg Mins" />
                                     </BarChart>
@@ -495,17 +460,17 @@ export default function TrendsPage() {
                             )}
 
                             {/* Weight Chart */}
-                            <ChartCard title={`Weight (${weightUnit})`} icon={<Scale className="w-5 h-5" style={{ color: 'var(--color-gold)' }} />}>
+                            <ChartCard title={`Weight (${weightUnit})`} icon={<Scale className="w-5 h-5" style={{ color: 'var(--color-gold-text)' }} />}>
                                 {weightChartData.length > 0 ? (
                                     <LineChart data={weightChartData}>
                                         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--color-border-light)" />
-                                        <XAxis dataKey="date" tick={{ fontSize: 10, fill: 'var(--color-text-muted)' }} interval={interval} axisLine={false} tickLine={false} />
-                                        <YAxis domain={['dataMin - 3', 'dataMax + 3']} width={35} tick={{ fontSize: 10, fill: 'var(--color-text-muted)' }} axisLine={false} tickLine={false} />
+                                        <XAxis dataKey="date" tick={{ fontSize: 12, fill: 'var(--color-text-muted)' }} interval={interval} axisLine={false} tickLine={false} />
+                                        <YAxis domain={['dataMin - 3', 'dataMax + 3']} width={35} tick={{ fontSize: 12, fill: 'var(--color-text-muted)' }} axisLine={false} tickLine={false} />
                                         <Tooltip contentStyle={tooltipStyle} />
                                         {targetWeightDisplay && (
-                                            <ReferenceLine y={targetWeightDisplay} stroke="var(--color-success)" strokeDasharray="4 4" label={{ value: `Goal ${targetWeightDisplay}${weightUnit}`, fontSize: 10, fill: 'var(--color-success)' }} />
+                                            <ReferenceLine y={targetWeightDisplay} stroke="var(--color-success)" strokeDasharray="4 4" label={{ value: `Goal ${targetWeightDisplay}${weightUnit}`, fontSize: 12, fill: 'var(--color-success-text)' }} />
                                         )}
-                                        <Line type="monotone" dataKey="weight" stroke="var(--color-gold)" strokeWidth={3} dot={{ r: 3, fill: 'var(--color-gold)', strokeWidth: 0 }} name={`Weight (${weightUnit})`} />
+                                        <Line type="monotone" dataKey="weight" stroke="var(--color-gold)" strokeWidth={3} dot={{ r: 3, fill: 'var(--color-gold-text)', strokeWidth: 0 }} name={`Weight (${weightUnit})`} />
                                     </LineChart>
                                 ) : (
                                     <div className="h-32 flex items-center justify-center text-sm italic" style={{ color: 'var(--color-text-muted)' }}>
@@ -533,7 +498,7 @@ export default function TrendsPage() {
                                         </span>
                                         <span
                                             className="ml-auto text-xs px-2 py-0.5 rounded-full font-medium"
-                                            style={{ background: 'var(--color-primary)', color: 'white', opacity: 0.85 }}
+                                            style={{ background: 'var(--color-primary-strong)', color: 'white', opacity: 0.85 }}
                                         >
                                             Withings
                                         </span>
@@ -543,7 +508,7 @@ export default function TrendsPage() {
                                         {latestBodyComp.weight && (
                                             <div className="rounded-xl p-3 text-center" style={{ background: 'var(--color-bg-subtle)' }}>
                                                 <p className="text-xs font-medium mb-1" style={{ color: 'var(--color-text-muted)' }}>Weight</p>
-                                                <p className="text-lg font-bold" style={{ color: 'var(--color-gold)' }}>
+                                                <p className="text-lg font-bold" style={{ color: 'var(--color-gold-text)' }}>
                                                     {unit === 'metric'
                                                         ? Math.round(latestBodyComp.weight * KG_PER_LB * 10) / 10
                                                         : latestBodyComp.weight}
@@ -583,17 +548,17 @@ export default function TrendsPage() {
                             )}
 
                             {/* Weight Trend */}
-                            <ChartCard title={`Weight (${weightUnit})`} icon={<Scale className="w-5 h-5" style={{ color: 'var(--color-gold)' }} />}>
+                            <ChartCard title={`Weight (${weightUnit})`} icon={<Scale className="w-5 h-5" style={{ color: 'var(--color-gold-text)' }} />}>
                                 {weightChartData.length > 0 ? (
                                     <LineChart data={weightChartData}>
                                         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--color-border-light)" />
-                                        <XAxis dataKey="date" tick={{ fontSize: 10, fill: 'var(--color-text-muted)' }} interval={interval} axisLine={false} tickLine={false} />
-                                        <YAxis domain={['dataMin - 3', 'dataMax + 3']} width={35} tick={{ fontSize: 10, fill: 'var(--color-text-muted)' }} axisLine={false} tickLine={false} />
+                                        <XAxis dataKey="date" tick={{ fontSize: 12, fill: 'var(--color-text-muted)' }} interval={interval} axisLine={false} tickLine={false} />
+                                        <YAxis domain={['dataMin - 3', 'dataMax + 3']} width={35} tick={{ fontSize: 12, fill: 'var(--color-text-muted)' }} axisLine={false} tickLine={false} />
                                         <Tooltip contentStyle={tooltipStyle} />
                                         {targetWeightDisplay && (
-                                            <ReferenceLine y={targetWeightDisplay} stroke="var(--color-success)" strokeDasharray="4 4" label={{ value: `Goal ${targetWeightDisplay}${weightUnit}`, fontSize: 10, fill: 'var(--color-success)' }} />
+                                            <ReferenceLine y={targetWeightDisplay} stroke="var(--color-success)" strokeDasharray="4 4" label={{ value: `Goal ${targetWeightDisplay}${weightUnit}`, fontSize: 12, fill: 'var(--color-success-text)' }} />
                                         )}
-                                        <Line type="monotone" dataKey="weight" stroke="var(--color-gold)" strokeWidth={3} dot={{ r: 3, fill: 'var(--color-gold)', strokeWidth: 0 }} name={`Weight (${weightUnit})`} />
+                                        <Line type="monotone" dataKey="weight" stroke="var(--color-gold)" strokeWidth={3} dot={{ r: 3, fill: 'var(--color-gold-text)', strokeWidth: 0 }} name={`Weight (${weightUnit})`} />
                                     </LineChart>
                                 ) : (
                                     <div className="h-32 flex items-center justify-center text-sm italic" style={{ color: 'var(--color-text-muted)' }}>
@@ -607,8 +572,8 @@ export default function TrendsPage() {
                                 <ChartCard title="Body Fat %" icon={<ChartNoAxesColumn className="w-5 h-5 text-[var(--chart-1)]" aria-hidden="true" />}>
                                     <LineChart data={bodyCompChartData.filter(d => d.body_fat_pct !== null)}>
                                         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--color-border-light)" />
-                                        <XAxis dataKey="date" tick={{ fontSize: 10, fill: 'var(--color-text-muted)' }} interval={interval} axisLine={false} tickLine={false} />
-                                        <YAxis domain={['dataMin - 1', 'dataMax + 1']} width={30} tick={{ fontSize: 10, fill: 'var(--color-text-muted)' }} axisLine={false} tickLine={false} unit="%" />
+                                        <XAxis dataKey="date" tick={{ fontSize: 12, fill: 'var(--color-text-muted)' }} interval={interval} axisLine={false} tickLine={false} />
+                                        <YAxis domain={['dataMin - 1', 'dataMax + 1']} width={30} tick={{ fontSize: 12, fill: 'var(--color-text-muted)' }} axisLine={false} tickLine={false} unit="%" />
                                         <Tooltip contentStyle={tooltipStyle} formatter={(v: any) => [`${v}%`, 'Body Fat']} />
                                         <Line type="monotone" dataKey="body_fat_pct" stroke="var(--color-primary)" strokeWidth={3} dot={{ r: 3, fill: 'var(--color-primary)', strokeWidth: 0 }} name="Body Fat %" />
                                     </LineChart>
@@ -620,8 +585,8 @@ export default function TrendsPage() {
                                 <ChartCard title={`Muscle Mass (${massUnit})`} icon={<BicepsFlexed className="w-5 h-5 text-[var(--chart-2)]" aria-hidden="true" />}>
                                     <LineChart data={bodyCompChartData.filter(d => d.muscle_mass !== null)}>
                                         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--color-border-light)" />
-                                        <XAxis dataKey="date" tick={{ fontSize: 10, fill: 'var(--color-text-muted)' }} interval={interval} axisLine={false} tickLine={false} />
-                                        <YAxis domain={['dataMin - 1', 'dataMax + 1']} width={35} tick={{ fontSize: 10, fill: 'var(--color-text-muted)' }} axisLine={false} tickLine={false} />
+                                        <XAxis dataKey="date" tick={{ fontSize: 12, fill: 'var(--color-text-muted)' }} interval={interval} axisLine={false} tickLine={false} />
+                                        <YAxis domain={['dataMin - 1', 'dataMax + 1']} width={35} tick={{ fontSize: 12, fill: 'var(--color-text-muted)' }} axisLine={false} tickLine={false} />
                                         <Tooltip contentStyle={tooltipStyle} formatter={(v: any) => [`${v} ${massUnit}`, 'Muscle Mass']} />
                                         <Line type="monotone" dataKey="muscle_mass" stroke="var(--chart-2)" strokeWidth={3} dot={{ r: 3, fill: 'var(--chart-2)', strokeWidth: 0 }} name={`Muscle Mass (${massUnit})`} />
                                     </LineChart>
@@ -633,8 +598,8 @@ export default function TrendsPage() {
                                 <ChartCard title={`Fat-Free Mass (${massUnit})`} icon={<Zap className="w-5 h-5 text-[var(--chart-4)]" aria-hidden="true" />}>
                                     <LineChart data={bodyCompChartData.filter(d => d.fat_free_mass !== null)}>
                                         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--color-border-light)" />
-                                        <XAxis dataKey="date" tick={{ fontSize: 10, fill: 'var(--color-text-muted)' }} interval={interval} axisLine={false} tickLine={false} />
-                                        <YAxis domain={['dataMin - 1', 'dataMax + 1']} width={35} tick={{ fontSize: 10, fill: 'var(--color-text-muted)' }} axisLine={false} tickLine={false} />
+                                        <XAxis dataKey="date" tick={{ fontSize: 12, fill: 'var(--color-text-muted)' }} interval={interval} axisLine={false} tickLine={false} />
+                                        <YAxis domain={['dataMin - 1', 'dataMax + 1']} width={35} tick={{ fontSize: 12, fill: 'var(--color-text-muted)' }} axisLine={false} tickLine={false} />
                                         <Tooltip contentStyle={tooltipStyle} formatter={(v: any) => [`${v} ${massUnit}`, 'Fat-Free Mass']} />
                                         <Line type="monotone" dataKey="fat_free_mass" stroke="var(--chart-1)" strokeWidth={3} dot={{ r: 3, fill: 'var(--chart-1)', strokeWidth: 0 }} name={`Fat-Free Mass (${massUnit})`} />
                                     </LineChart>
@@ -646,8 +611,8 @@ export default function TrendsPage() {
                                 <ChartCard title={`Bone Mass (${massUnit})`} icon={<Bone className="w-5 h-5 text-[var(--color-text-muted)]" aria-hidden="true" />}>
                                     <LineChart data={bodyCompChartData.filter(d => d.bone_mass !== null)}>
                                         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--color-border-light)" />
-                                        <XAxis dataKey="date" tick={{ fontSize: 10, fill: 'var(--color-text-muted)' }} interval={interval} axisLine={false} tickLine={false} />
-                                        <YAxis domain={['dataMin - 0.5', 'dataMax + 0.5']} width={35} tick={{ fontSize: 10, fill: 'var(--color-text-muted)' }} axisLine={false} tickLine={false} />
+                                        <XAxis dataKey="date" tick={{ fontSize: 12, fill: 'var(--color-text-muted)' }} interval={interval} axisLine={false} tickLine={false} />
+                                        <YAxis domain={['dataMin - 0.5', 'dataMax + 0.5']} width={35} tick={{ fontSize: 12, fill: 'var(--color-text-muted)' }} axisLine={false} tickLine={false} />
                                         <Tooltip contentStyle={tooltipStyle} formatter={(v: any) => [`${v} ${massUnit}`, 'Bone Mass']} />
                                         <Line type="monotone" dataKey="bone_mass" stroke="var(--chart-3)" strokeWidth={3} dot={{ r: 3, fill: 'var(--chart-3)', strokeWidth: 0 }} name={`Bone Mass (${massUnit})`} />
                                     </LineChart>
@@ -659,8 +624,8 @@ export default function TrendsPage() {
                                 <ChartCard title="Visceral Fat Index" icon={<Hexagon className="w-5 h-5 text-[var(--chart-5)]" aria-hidden="true" />}>
                                     <LineChart data={bodyCompChartData.filter(d => d.visceral_fat !== null)}>
                                         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--color-border-light)" />
-                                        <XAxis dataKey="date" tick={{ fontSize: 10, fill: 'var(--color-text-muted)' }} interval={interval} axisLine={false} tickLine={false} />
-                                        <YAxis domain={['dataMin - 1', 'dataMax + 1']} width={25} tick={{ fontSize: 10, fill: 'var(--color-text-muted)' }} axisLine={false} tickLine={false} />
+                                        <XAxis dataKey="date" tick={{ fontSize: 12, fill: 'var(--color-text-muted)' }} interval={interval} axisLine={false} tickLine={false} />
+                                        <YAxis domain={['dataMin - 1', 'dataMax + 1']} width={25} tick={{ fontSize: 12, fill: 'var(--color-text-muted)' }} axisLine={false} tickLine={false} />
                                         <Tooltip contentStyle={tooltipStyle} formatter={(v: any) => [v, 'Visceral Fat']} />
                                         <Line type="monotone" dataKey="visceral_fat" stroke="var(--chart-5)" strokeWidth={3} dot={{ r: 3, fill: 'var(--chart-5)', strokeWidth: 0 }} name="Visceral Fat Index" />
                                     </LineChart>

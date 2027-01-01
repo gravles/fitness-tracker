@@ -62,7 +62,7 @@ export function PartnerCard({ stagger }: { stagger?: number }) {
     if (!loaded || (previews.length === 0 && pendingCount === 0 && inboxCount === 0)) return null;
 
     return (
-        <Link href="/partner" className="block">
+        <Link href="/partner" className="hit-area block">
             <Card stagger={stagger} padding="sm">
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3 min-w-0">
@@ -94,7 +94,7 @@ export function PartnerCard({ stagger }: { stagger?: number }) {
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                         {inboxCount > 0 && (
-                            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-[var(--color-primary)] text-white">
+                            <span className="text-xs font-bold px-1.5 py-0.5 rounded-full bg-[var(--color-primary-strong)] text-white">
                                 {inboxCount}
                             </span>
                         )}

@@ -92,7 +92,7 @@ export function OnboardingModal({ onComplete }: OnboardingModalProps) {
             style={{ background: 'var(--color-gold-muted)' }}
             aria-hidden="true"
         >
-            <Icon className="w-8 h-8" style={{ color: 'var(--color-gold)' }} />
+            <Icon className="w-8 h-8" style={{ color: 'var(--color-gold-text)' }} />
         </div>
     );
 
@@ -164,7 +164,7 @@ export function OnboardingModal({ onComplete }: OnboardingModalProps) {
                                     onFocus={e => Object.assign(e.currentTarget.style, focusStyle)}
                                     onBlur={e => Object.assign(e.currentTarget.style, { borderColor: 'rgba(255,255,255,0.12)', boxShadow: 'none' })}
                                 />
-                                <span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-bold" style={{ color: 'var(--color-gold)' }}>ft</span>
+                                <span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-bold" style={{ color: 'var(--color-gold-text)' }}>ft</span>
                             </div>
                             <div className="relative flex-1">
                                 <input
@@ -179,7 +179,7 @@ export function OnboardingModal({ onComplete }: OnboardingModalProps) {
                                     onFocus={e => Object.assign(e.currentTarget.style, focusStyle)}
                                     onBlur={e => Object.assign(e.currentTarget.style, { borderColor: 'rgba(255,255,255,0.12)', boxShadow: 'none' })}
                                 />
-                                <span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-bold" style={{ color: 'var(--color-gold)' }}>in</span>
+                                <span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-bold" style={{ color: 'var(--color-gold-text)' }}>in</span>
                             </div>
                         </div>
                     </>
@@ -207,7 +207,7 @@ export function OnboardingModal({ onComplete }: OnboardingModalProps) {
                                 onFocus={e => Object.assign(e.currentTarget.style, focusStyle)}
                                 onBlur={e => Object.assign(e.currentTarget.style, { borderColor: 'rgba(255,255,255,0.12)', boxShadow: 'none' })}
                             />
-                            <span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-bold" style={{ color: 'var(--color-gold)' }}>lbs</span>
+                            <span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-bold" style={{ color: 'var(--color-gold-text)' }}>lbs</span>
                         </div>
                     </>
                 );
@@ -317,7 +317,7 @@ export function OnboardingModal({ onComplete }: OnboardingModalProps) {
                     {(step === 2 || step === 3) && (
                         <button
                             onClick={() => setStep(s => s + 1)}
-                            className="w-full mt-3 text-sm font-medium"
+                            className="hit-area w-full mt-3 text-sm font-medium"
                             style={{ color: 'rgba(255,255,255,0.35)' }}
                         >
                             {t.onboarding.skip}

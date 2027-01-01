@@ -18,7 +18,7 @@ const variantStyles: Record<Variant, React.CSSProperties> = {
     border: '1px solid var(--color-gold-border)',
   },
   primary: {
-    background: 'var(--color-primary)',
+    background: 'var(--color-primary-strong)',
     color: '#ffffff',
     border: '1px solid transparent',
   },

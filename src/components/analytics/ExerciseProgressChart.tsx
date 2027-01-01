@@ -99,8 +99,8 @@ export function ExerciseProgressChart() {
                 <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={data} margin={{ top: 5, right: 5, bottom: 5, left: -20 }}>
                         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--color-border-light)" />
-                        <XAxis dataKey="date" tick={{ fontSize: 10 }} axisLine={false} tickLine={false} dy={10} />
-                        <YAxis tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
+                        <XAxis dataKey="date" tick={{ fontSize: 12 }} axisLine={false} tickLine={false} dy={10} />
+                        <YAxis tick={{ fontSize: 12 }} axisLine={false} tickLine={false} />
                         <Tooltip
                             contentStyle={{
                                 borderRadius: '12px',
@@ -132,7 +132,7 @@ export function ExerciseProgressChart() {
                     <div>
                         Current: <span className="font-bold text-[var(--color-text)]">{data[data.length - 1][metric]}</span>
                     </div>
-                    <div className="font-bold" style={{ color: 'var(--color-success)' }}>
+                    <div className="font-bold" style={{ color: 'var(--color-success-text)' }}>
                         {Math.round(((data[data.length - 1][metric] - data[0][metric]) / data[0][metric]) * 100)}% Impr.
                     </div>
                 </div>

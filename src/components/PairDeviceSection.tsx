@@ -37,7 +37,7 @@ export function PairDeviceSection() {
                 className="p-4 rounded-xl border-2 flex items-center gap-3"
                 style={{ background: 'rgba(34,197,94,0.05)', borderColor: 'rgba(34,197,94,0.3)' }}
             >
-                <Check className="w-5 h-5 flex-shrink-0" style={{ color: 'var(--color-success)' }} />
+                <Check className="w-5 h-5 flex-shrink-0" style={{ color: 'var(--color-success-text)' }} />
                 <div>
                     <p className="text-sm font-bold" style={{ color: 'var(--color-text)' }}>
                         {pairedName} is paired
@@ -79,8 +79,8 @@ export function PairDeviceSection() {
             <button
                 onClick={claim}
                 disabled={claiming || code.replace(/[\s-]/g, '').length < 6}
-                className="px-4 rounded-xl font-bold text-sm flex items-center gap-2 transition-all active:scale-[0.98] disabled:opacity-50"
-                style={{ background: 'var(--color-primary)', color: 'white' }}
+                className="hit-area px-4 rounded-xl font-bold text-sm flex items-center gap-2 transition-all active:scale-[0.98] disabled:opacity-50"
+                style={{ background: 'var(--color-primary-strong)', color: 'white' }}
             >
                 {claiming ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Pair'}
             </button>

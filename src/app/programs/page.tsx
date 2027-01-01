@@ -216,7 +216,8 @@ export default function ProgramsPage() {
             <header className="flex items-center gap-3">
                 <button
                     onClick={() => router.back()}
-                    className="p-2 rounded-xl transition-all active:scale-90"
+                    aria-label="Back"
+                    className="hit-area p-2 rounded-xl transition-all active:scale-90"
                     style={{ color: 'var(--color-text-muted)' }}
                 >
                     <ChevronLeft className="w-5 h-5" />
@@ -230,8 +231,8 @@ export default function ProgramsPage() {
                 {!showForm && (
                     <button
                         onClick={() => setShowForm(true)}
-                        className="flex items-center gap-2 px-4 py-2 rounded-xl font-medium shadow-lg transition-all active:scale-[0.98]"
-                        style={{ background: 'var(--color-primary)', color: 'white' }}
+                        className="hit-area flex items-center gap-2 px-4 py-2 rounded-xl font-medium shadow-lg transition-all active:scale-[0.98]"
+                        style={{ background: 'var(--color-primary-strong)', color: 'white' }}
                     >
                         <Sparkles className="w-4 h-4" />
                         New
@@ -297,14 +298,14 @@ export default function ProgramsPage() {
                             <div className="flex gap-2">
                                 <button
                                     onClick={handlePause}
-                                    className="flex-1 py-2.5 rounded-xl font-bold text-sm transition-all active:scale-95 flex items-center justify-center gap-1.5"
+                                    className="hit-area flex-1 py-2.5 rounded-xl font-bold text-sm transition-all active:scale-95 flex items-center justify-center gap-1.5"
                                     style={{ background: 'rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.65)' }}
                                 >
                                     <Pause className="w-3.5 h-3.5" /> Pause
                                 </button>
                                 <button
                                     onClick={() => setReviewingProgram(activeProgram)}
-                                    className="flex-1 py-2.5 rounded-xl font-bold text-sm transition-all active:scale-95"
+                                    className="hit-area flex-1 py-2.5 rounded-xl font-bold text-sm transition-all active:scale-95"
                                     style={{ background: 'rgba(255,255,255,0.12)', color: 'white' }}
                                 >
                                     Review / Edit
@@ -319,7 +320,7 @@ export default function ProgramsPage() {
                                     }
                                     setShowProgress(s => !s);
                                 }}
-                                className="w-full py-2.5 rounded-xl font-bold text-sm transition-all active:scale-95 flex items-center justify-center gap-2"
+                                className="hit-area w-full py-2.5 rounded-xl font-bold text-sm transition-all active:scale-95 flex items-center justify-center gap-2"
                                 style={{ background: 'rgba(255,255,255,0.06)', color: 'rgba(255,255,255,0.6)' }}
                             >
                                 <BarChart2 className="w-4 h-4" />
@@ -383,7 +384,7 @@ export default function ProgramsPage() {
                                                                 }
                                                             </div>
                                                             {isCurrent && (
-                                                                <span className="text-xs font-semibold flex-shrink-0" style={{ color: 'var(--color-gold)' }}>
+                                                                <span className="text-xs font-semibold flex-shrink-0" style={{ color: 'var(--color-gold-text)' }}>
                                                                     ← now
                                                                 </span>
                                                             )}
@@ -418,7 +419,7 @@ export default function ProgramsPage() {
                         >
                             <div className="flex items-center justify-between">
                                 <h3 className="font-bold" style={{ color: 'var(--color-text)' }}>New 12-Week Program</h3>
-                                <button onClick={() => setShowForm(false)} className="p-1">
+                                <button onClick={() => setShowForm(false)} className="hit-area p-1">
                                     <X className="w-4 h-4" style={{ color: 'var(--color-text-muted)' }} />
                                 </button>
                             </div>
@@ -433,7 +434,7 @@ export default function ProgramsPage() {
                                         <button
                                             key={g.id}
                                             onClick={() => setProgramGoal(g.id)}
-                                            className="p-3 rounded-xl text-left transition-all border"
+                                            className="hit-area p-3 rounded-xl text-left transition-all border"
                                             style={
                                                 programGoal === g.id
                                                     ? { background: 'var(--color-gold-muted)', borderColor: 'var(--color-gold)' }
@@ -457,10 +458,10 @@ export default function ProgramsPage() {
                                         <button
                                             key={d}
                                             onClick={() => setProgramDays(d)}
-                                            className="flex-1 py-2 rounded-xl font-bold text-sm transition-all"
+                                            className="hit-area flex-1 py-2 rounded-xl font-bold text-sm transition-all"
                                             style={
                                                 programDays === d
-                                                    ? { background: 'var(--color-primary)', color: 'white' }
+                                                    ? { background: 'var(--color-primary-strong)', color: 'white' }
                                                     : { background: 'var(--color-bg-subtle)', color: 'var(--color-text-muted)' }
                                             }
                                         >
@@ -519,7 +520,7 @@ export default function ProgramsPage() {
                                 disabled={generating}
                                 onClick={handleGenerate}
                                 className="w-full py-3.5 rounded-xl font-bold text-white flex items-center justify-center gap-2 disabled:opacity-60 transition-all active:scale-[0.98]"
-                                style={{ background: 'var(--color-primary)' }}
+                                style={{ background: 'var(--color-primary-strong)' }}
                             >
                                 {generating
                                     ? <><Loader2 className="w-5 h-5 animate-spin" /> Generating (20–30s)…</>
@@ -537,7 +538,7 @@ export default function ProgramsPage() {
                             style={{ borderColor: 'var(--color-border)', color: 'var(--color-text-muted)' }}
                         >
                             <div className="p-3 rounded-2xl" style={{ background: 'var(--color-gold-muted)' }}>
-                                <Trophy className="w-8 h-8" style={{ color: 'var(--color-gold)' }} />
+                                <Trophy className="w-8 h-8" style={{ color: 'var(--color-gold-text)' }} />
                             </div>
                             <div className="text-center">
                                 <p className="font-bold" style={{ color: 'var(--color-text)' }}>Generate your first program</p>
@@ -579,7 +580,7 @@ export default function ProgramsPage() {
                                     <div className="flex items-center gap-2 flex-shrink-0">
                                         <button
                                             onClick={() => setReviewingProgram(prog)}
-                                            className="px-3 py-1.5 rounded-lg text-xs font-bold"
+                                            className="hit-area px-3 py-1.5 rounded-lg text-xs font-bold"
                                             style={{ background: 'var(--color-bg-subtle)', color: 'var(--color-text-muted)', border: '1px solid var(--color-border)' }}
                                         >
                                             Review
@@ -587,7 +588,7 @@ export default function ProgramsPage() {
                                         {prog.status === 'paused' ? (
                                             <button
                                                 onClick={() => handleResume(prog)}
-                                                className="px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1"
+                                                className="hit-area px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1"
                                                 style={{ background: 'rgba(249,115,22,0.15)', color: 'var(--chart-5)', border: '1px solid rgba(249,115,22,0.3)' }}
                                             >
                                                 <Play className="w-3 h-3" /> Resume
@@ -595,15 +596,15 @@ export default function ProgramsPage() {
                                         ) : prog.status === 'draft' ? (
                                             <button
                                                 onClick={() => handleActivate(prog)}
-                                                className="px-3 py-1.5 rounded-lg text-xs font-bold"
-                                                style={{ background: 'var(--color-primary)', color: 'white' }}
+                                                className="hit-area px-3 py-1.5 rounded-lg text-xs font-bold"
+                                                style={{ background: 'var(--color-primary-strong)', color: 'white' }}
                                             >
                                                 Activate
                                             </button>
                                         ) : null}
                                         <button
                                             onClick={() => handleDelete(prog.id)}
-                                            className="p-1.5 rounded-lg"
+                                            className="hit-area p-1.5 rounded-lg"
                                             style={{ color: 'var(--color-danger)', background: 'rgba(239,68,68,0.08)' }}
                                         >
                                             <Trash2 className="w-4 h-4" />

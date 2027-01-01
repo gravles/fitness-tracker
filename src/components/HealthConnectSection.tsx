@@ -75,13 +75,13 @@ export function HealthConnectSection() {
 
             {status === 'connected' ? (
                 <div className="flex items-center justify-between">
-                    <span className="flex items-center gap-2 text-sm font-bold" style={{ color: 'var(--color-success)' }}>
+                    <span className="flex items-center gap-2 text-sm font-bold" style={{ color: 'var(--color-success-text)' }}>
                         <Check className="w-4 h-4" /> Connected
                     </span>
                     <button
                         onClick={syncNow}
                         disabled={busy}
-                        className="px-4 py-2 rounded-xl text-sm font-bold border disabled:opacity-60"
+                        className="hit-area px-4 py-2 rounded-xl text-sm font-bold border disabled:opacity-60"
                         style={{ borderColor: 'var(--color-border)', color: 'var(--color-text-muted)' }}
                     >
                         {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Sync now'}
@@ -91,8 +91,8 @@ export function HealthConnectSection() {
                 <button
                     onClick={connect}
                     disabled={busy}
-                    className="w-full py-3 rounded-xl font-bold flex items-center justify-center gap-2 transition-all active:scale-[0.98] disabled:opacity-60"
-                    style={{ background: 'var(--color-primary)', color: 'white' }}
+                    className="hit-area w-full py-3 rounded-xl font-bold flex items-center justify-center gap-2 transition-all active:scale-[0.98] disabled:opacity-60"
+                    style={{ background: 'var(--color-primary-strong)', color: 'white' }}
                 >
                     {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Connect Health Connect'}
                 </button>

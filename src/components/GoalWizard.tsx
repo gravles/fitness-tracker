@@ -108,7 +108,7 @@ export function GoalWizard({ isOpen, onClose, onComplete, currentWeight, current
                                 Step {step}/3
                             </span>
                         </div>
-                        <button onClick={onClose} className="p-2 hover:bg-white/10 rounded-full transition-colors">
+                        <button onClick={onClose} className="hit-area p-2 hover:bg-white/10 rounded-full transition-colors">
                             <X className="w-5 h-5" />
                         </button>
                     </div>
@@ -190,7 +190,7 @@ export function GoalWizard({ isOpen, onClose, onComplete, currentWeight, current
                     {/* Step 3: AI Recommendations */}
                     {step === 3 && aiRecommendations && (
                         <div className="p-4 space-y-4">
-                            <div className="flex items-center gap-2" style={{ color: 'var(--color-gold)' }}>
+                            <div className="flex items-center gap-2" style={{ color: 'var(--color-gold-text)' }}>
                                 <Sparkles className="w-5 h-5" />
                                 <p className="font-bold">AI-Powered Plan</p>
                             </div>
@@ -201,12 +201,12 @@ export function GoalWizard({ isOpen, onClose, onComplete, currentWeight, current
                                     <p className="text-xs" style={{ color: 'var(--color-primary)' }}>Daily Calories</p>
                                 </div>
                                 <div className="p-3 rounded-xl text-center border" style={{ background: 'rgba(34,197,94,0.06)', borderColor: 'rgba(34,197,94,0.15)' }}>
-                                    <p className="text-2xl font-bold text-[var(--color-success)]">{aiRecommendations.protein}g</p>
-                                    <p className="text-xs text-[var(--color-success)]/70">Daily Protein</p>
+                                    <p className="text-2xl font-bold text-[var(--color-success-text)]">{aiRecommendations.protein}g</p>
+                                    <p className="text-xs text-[var(--color-success-text)]/70">Daily Protein</p>
                                 </div>
                                 <div className="p-3 rounded-xl text-center col-span-2 border" style={{ background: 'var(--color-gold-muted)', borderColor: 'var(--color-gold-border)' }}>
-                                    <p className="text-2xl font-bold" style={{ color: 'var(--color-gold)' }}>{aiRecommendations.weekly_workouts}x</p>
-                                    <p className="text-xs" style={{ color: 'var(--color-gold)' }}>Workouts Per Week</p>
+                                    <p className="text-2xl font-bold" style={{ color: 'var(--color-gold-text)' }}>{aiRecommendations.weekly_workouts}x</p>
+                                    <p className="text-xs" style={{ color: 'var(--color-gold-text)' }}>Workouts Per Week</p>
                                 </div>
                             </div>
 
@@ -225,7 +225,7 @@ export function GoalWizard({ isOpen, onClose, onComplete, currentWeight, current
                         {step > 1 ? (
                             <button
                                 onClick={() => { haptics.tap(); setStep(step - 1); }}
-                                className="px-4 py-2 text-[var(--color-text-muted)] hover:text-[var(--color-text)] flex items-center gap-1"
+                                className="hit-area px-4 py-2 text-[var(--color-text-muted)] hover:text-[var(--color-text)] flex items-center gap-1"
                             >
                                 <ChevronLeft className="w-4 h-4" /> Back
                             </button>
@@ -237,8 +237,8 @@ export function GoalWizard({ isOpen, onClose, onComplete, currentWeight, current
                             <button
                                 onClick={handleNext}
                                 disabled={loading}
-                                className="px-6 py-2 text-white rounded-xl font-bold flex items-center gap-1 hover:opacity-90 disabled:opacity-50"
-                                style={{ background: 'var(--color-primary)' }}
+                                className="hit-area px-6 py-2 text-white rounded-xl font-bold flex items-center gap-1 hover:opacity-90 disabled:opacity-50"
+                                style={{ background: 'var(--color-primary-strong)' }}
                             >
                                 {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Next'}
                                 <ChevronRight className="w-4 h-4" />
@@ -247,7 +247,7 @@ export function GoalWizard({ isOpen, onClose, onComplete, currentWeight, current
                             <button
                                 onClick={handleComplete}
                                 disabled={loading}
-                                className="px-6 py-2 text-white rounded-xl font-bold flex items-center gap-2 hover:opacity-90 disabled:opacity-50"
+                                className="hit-area px-6 py-2 text-white rounded-xl font-bold flex items-center gap-2 hover:opacity-90 disabled:opacity-50"
                                 style={{ background: 'var(--color-navy)' }}
                             >
                                 {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}

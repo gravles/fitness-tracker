@@ -100,7 +100,7 @@ export function DayDetailsCard({ dateStr, log, onSaved }: Props) {
           <p className="text-[13px] font-bold" style={{ color: logged ? 'var(--chart-2)' : 'var(--color-text)' }}>
             {t.nutrition.allLogged}
           </p>
-          <p className="text-[11px]" style={{ color: 'var(--color-text-muted)' }}>
+          <p className="text-xs" style={{ color: 'var(--color-text-muted)' }}>
             {logged ? t.nutrition.markedComplete : t.nutrition.toggleWhenDone}
           </p>
         </div>
@@ -114,7 +114,7 @@ export function DayDetailsCard({ dateStr, log, onSaved }: Props) {
           role="switch"
           aria-checked={logged}
           aria-label={logged ? 'Mark nutrition as incomplete' : 'Mark nutrition as complete'}
-          className="relative w-12 h-6 rounded-full transition-colors shrink-0 focus-ring"
+          className="hit-area relative w-12 h-6 rounded-full transition-colors shrink-0 focus-ring"
           style={{ background: logged ? 'var(--color-success)' : 'var(--color-bg-muted)' }}
         >
           <span
@@ -137,7 +137,7 @@ export function DayDetailsCard({ dateStr, log, onSaved }: Props) {
               queueSave({ alcohol_drinks: next });
             }}
             aria-label="One drink fewer"
-            className="w-9 h-9 rounded-full flex items-center justify-center focus-ring active:scale-95 transition-transform"
+            className="hit-area w-9 h-9 rounded-full flex items-center justify-center focus-ring active:scale-95 transition-transform"
             style={{ background: 'var(--color-bg-subtle)', color: 'var(--color-text-muted)' }}
           >
             <Minus className="w-4 h-4" aria-hidden="true" />
@@ -152,8 +152,8 @@ export function DayDetailsCard({ dateStr, log, onSaved }: Props) {
               queueSave({ alcohol_drinks: next });
             }}
             aria-label="One drink more"
-            className="w-9 h-9 rounded-full flex items-center justify-center text-white focus-ring active:scale-95 transition-transform"
-            style={{ background: 'var(--color-primary)' }}
+            className="hit-area w-9 h-9 rounded-full flex items-center justify-center text-white focus-ring active:scale-95 transition-transform"
+            style={{ background: 'var(--color-primary-strong)' }}
           >
             <Plus className="w-4 h-4" aria-hidden="true" />
           </button>
@@ -162,7 +162,7 @@ export function DayDetailsCard({ dateStr, log, onSaved }: Props) {
 
       {/* Eating window */}
       <div>
-        <p className="text-[11px] font-bold uppercase tracking-wider mb-1" style={{ color: 'var(--color-text-muted)' }}>
+        <p className="text-xs font-bold uppercase tracking-wider mb-1" style={{ color: 'var(--color-text-muted)' }}>
           {t.nutrition.eatingWindow}
         </p>
         <div className="flex items-center gap-2">
@@ -171,7 +171,7 @@ export function DayDetailsCard({ dateStr, log, onSaved }: Props) {
             value={windowStart}
             aria-label="Eating window start"
             onChange={e => { setWindowStart(e.target.value); queueSave({ eating_window_start: e.target.value || null, eating_window_end: windowEnd || null }); }}
-            className="flex-1 p-2 rounded-xl text-sm font-medium text-[var(--color-text)]"
+            className="flex-1 min-w-0 min-h-[44px] p-2 rounded-xl text-sm font-medium text-[var(--color-text)]"
             style={{ background: 'var(--color-bg-subtle)', border: '1px solid var(--color-border-light)' }}
           />
           <span style={{ color: 'var(--color-text-muted)' }}>–</span>
@@ -180,7 +180,7 @@ export function DayDetailsCard({ dateStr, log, onSaved }: Props) {
             value={windowEnd}
             aria-label="Eating window end"
             onChange={e => { setWindowEnd(e.target.value); queueSave({ eating_window_start: windowStart || null, eating_window_end: e.target.value || null }); }}
-            className="flex-1 p-2 rounded-xl text-sm font-medium text-[var(--color-text)]"
+            className="flex-1 min-w-0 min-h-[44px] p-2 rounded-xl text-sm font-medium text-[var(--color-text)]"
             style={{ background: 'var(--color-bg-subtle)', border: '1px solid var(--color-border-light)' }}
           />
         </div>

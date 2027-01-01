@@ -96,13 +96,13 @@ export function AIWeeklyInsightModal({ isOpen, onClose, logs }: AIWeeklyInsightM
                         {!loading && (
                             <button
                                 onClick={handleRegenerate}
-                                className="p-2 hover:bg-white/10 rounded-full transition"
+                                className="hit-area p-2 hover:bg-white/10 rounded-full transition"
                                 title="Refresh analysis"
                             >
                                 <RefreshCw className="w-4 h-4" />
                             </button>
                         )}
-                        <button onClick={onClose} className="p-2 hover:bg-white/10 rounded-full transition">
+                        <button onClick={onClose} className="hit-area p-2 hover:bg-white/10 rounded-full transition">
                             <X className="w-5 h-5" />
                         </button>
                     </div>
@@ -127,8 +127,8 @@ export function AIWeeklyInsightModal({ isOpen, onClose, logs }: AIWeeklyInsightM
                             <p className="text-sm text-[var(--color-text-muted)]">{error}</p>
                             <button
                                 onClick={handleRegenerate}
-                                className="mt-2 px-5 py-2 rounded-xl font-bold text-sm text-white flex items-center gap-2"
-                                style={{ background: 'var(--color-primary)' }}
+                                className="hit-area mt-2 px-5 py-2 rounded-xl font-bold text-sm text-white flex items-center gap-2"
+                                style={{ background: 'var(--color-primary-strong)' }}
                             >
                                 <RefreshCw className="w-4 h-4" /> Try Again
                             </button>
@@ -151,12 +151,12 @@ export function AIWeeklyInsightModal({ isOpen, onClose, logs }: AIWeeklyInsightM
                             <div className="grid md:grid-cols-2 gap-4">
                                 {/* Wins */}
                                 <div className="p-5 rounded-xl border" style={{ background: 'rgba(34,197,94,0.05)', borderColor: 'rgba(34,197,94,0.2)' }}>
-                                    <h3 className="font-bold mb-3 flex items-center gap-2 text-[var(--color-success)]">
+                                    <h3 className="font-bold mb-3 flex items-center gap-2 text-[var(--color-success-text)]">
                                         <CheckCircle2 className="w-5 h-5" /> Wins
                                     </h3>
                                     <ul className="space-y-2">
                                         {(insight.wins ?? []).map((win, i) => (
-                                            <li key={i} className="flex gap-2 text-sm text-[var(--color-success)] dark:text-[var(--color-success)]">
+                                            <li key={i} className="flex gap-2 text-sm text-[var(--color-success-text)] dark:text-[var(--color-success-text)]">
                                                 <span>•</span> {win}
                                             </li>
                                         ))}
@@ -181,7 +181,7 @@ export function AIWeeklyInsightModal({ isOpen, onClose, logs }: AIWeeklyInsightM
                             {/* Alcohol Analysis */}
                             <div className="p-5 rounded-xl border" style={{ background: 'var(--color-gold-muted)', borderColor: 'var(--color-gold-border)' }}>
                                 <h3 className="font-bold mb-2 flex items-center gap-2" style={{ color: 'var(--color-text)' }}>
-                                    <Wine className="w-5 h-5" style={{ color: 'var(--color-gold)' }} /> Alcohol & Recovery
+                                    <Wine className="w-5 h-5" style={{ color: 'var(--color-gold-text)' }} /> Alcohol & Recovery
                                 </h3>
                                 <p className="text-[var(--color-text-muted)] text-sm leading-relaxed">
                                     {insight.alcohol_analysis}
@@ -215,7 +215,7 @@ export function AIWeeklyInsightModal({ isOpen, onClose, logs }: AIWeeklyInsightM
                 <div className="p-4 bg-[var(--color-bg-subtle)] border-t border-[var(--color-border-light)]">
                     <button
                         onClick={onClose}
-                        className="w-full py-3 bg-[var(--color-surface-elevated)] border border-[var(--color-border)] rounded-xl font-bold text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors"
+                        className="hit-area w-full py-3 bg-[var(--color-surface-elevated)] border border-[var(--color-border)] rounded-xl font-bold text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors"
                     >
                         Close Report
                     </button>

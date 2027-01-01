@@ -11,7 +11,7 @@ import { supabase } from '@/lib/supabase';
 import { computeReadiness, Readiness, ReadinessSleepRecord } from '@/lib/readiness';
 
 const BAND_COLOR: Record<Readiness['label'], string> = {
-    primed: 'var(--color-gold)',
+    primed: 'var(--color-gold-text)',
     ready: 'var(--color-primary)',
     steady: 'var(--color-text-muted)',
     recovery: 'var(--color-danger)',
@@ -140,7 +140,7 @@ export function ReadinessCheckIn({ onLogged }: { onLogged?: () => void }) {
                             {readiness.components.length > 0 && (
                                 <button
                                     onClick={() => setShowWhy(v => !v)}
-                                    className="text-xs mt-1 flex items-center gap-1 font-bold"
+                                    className="hit-area text-xs mt-1 flex items-center gap-1 font-bold"
                                     style={{ color: 'var(--color-text-muted)' }}
                                 >
                                     {tr.why} {showWhy ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
@@ -155,7 +155,7 @@ export function ReadinessCheckIn({ onLogged }: { onLogged?: () => void }) {
                                     <span style={{ color: 'var(--color-text-muted)' }}>{c.detail}</span>
                                     <span
                                         className="font-mono font-bold"
-                                        style={{ color: c.delta >= 0 ? 'var(--color-success)' : 'var(--color-danger)' }}
+                                        style={{ color: c.delta >= 0 ? 'var(--color-success-text)' : 'var(--color-danger)' }}
                                     >
                                         {c.delta >= 0 ? '+' : ''}{c.delta}
                                     </span>
@@ -188,14 +188,14 @@ export function ReadinessCheckIn({ onLogged }: { onLogged?: () => void }) {
                         <button
                             onClick={save}
                             disabled={saving || (!sleep && !energy && !drinksTouched)}
-                            className="flex-1 py-2.5 rounded-xl font-bold transition-all active:scale-[0.98] disabled:opacity-60"
-                            style={{ background: 'var(--color-primary)', color: 'white' }}
+                            className="hit-area flex-1 py-2.5 rounded-xl font-bold transition-all active:scale-[0.98] disabled:opacity-60"
+                            style={{ background: 'var(--color-primary-strong)', color: 'white' }}
                         >
                             {tr.save}
                         </button>
                         <button
                             onClick={skip}
-                            className="px-4 py-2.5 rounded-xl font-bold border"
+                            className="hit-area px-4 py-2.5 rounded-xl font-bold border"
                             style={{ borderColor: 'var(--color-border)', color: 'var(--color-text-muted)' }}
                         >
                             {tr.skip}
@@ -218,10 +218,10 @@ function RatingRow({ label, value, onChange }: { label: string; value: number | 
                     <button
                         key={n}
                         onClick={() => onChange(n)}
-                        className="flex-1 py-2 rounded-xl font-bold text-sm border transition-all active:scale-[0.96]"
+                        className="hit-area flex-1 py-2 rounded-xl font-bold text-sm border transition-all active:scale-[0.96]"
                         style={
                             value === n
-                                ? { background: 'var(--color-primary)', color: 'white', borderColor: 'transparent' }
+                                ? { background: 'var(--color-primary-strong)', color: 'white', borderColor: 'transparent' }
                                 : { background: 'var(--color-bg-subtle)', color: 'var(--color-text-muted)', borderColor: 'var(--color-border-light)' }
                         }
                         aria-pressed={value === n}
@@ -238,7 +238,7 @@ function StepButton({ label, onClick }: { label: string; onClick: () => void }) 
     return (
         <button
             onClick={onClick}
-            className="w-10 h-10 rounded-full font-bold text-lg border transition-all active:scale-[0.94]"
+            className="hit-area w-10 h-10 rounded-full font-bold text-lg border transition-all active:scale-[0.94]"
             style={{ background: 'var(--color-bg-subtle)', color: 'var(--color-text)', borderColor: 'var(--color-border-light)' }}
         >
             {label}

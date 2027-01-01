@@ -28,7 +28,7 @@ export function MetricBentoTile({ label, value, points, sparkColor, href, 'aria-
       }}
     >
       <p
-        className="text-[10px] font-bold uppercase"
+        className="text-xs font-bold uppercase"
         style={{ letterSpacing: '0.1em', color: 'var(--color-text-muted)' }}
       >
         {label}

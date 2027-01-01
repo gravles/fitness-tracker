@@ -99,26 +99,26 @@ export function XPHistoryModal({ isOpen, onClose, lifetimeXP, currentLevel, onSy
         <Modal isOpen onClose={onClose} aria-label="XP History" size="md" sheet={false} padding={false} className="flex flex-col max-h-[80dvh]">
                 <div className="p-4 border-b border-[var(--color-border-light)] flex justify-between items-center bg-[var(--color-bg-subtle)]">
                     <div className="flex items-center gap-2">
-                        <Trophy className="w-5 h-5" style={{ color: 'var(--color-gold)' }} aria-hidden="true" />
+                        <Trophy className="w-5 h-5" style={{ color: 'var(--color-gold-text)' }} aria-hidden="true" />
                         <h3 className="font-bold text-[var(--color-text)]">
                             XP History <span className="text-xs font-normal text-[var(--color-text-muted)]">(Last 30 Days)</span>
                         </h3>
                     </div>
-                    <button onClick={onClose} aria-label="Close" className="p-2 hover:bg-[var(--color-bg-muted)] rounded-full transition-colors focus-ring">
+                    <button onClick={onClose} aria-label="Close" className="hit-area p-2 hover:bg-[var(--color-bg-muted)] rounded-full transition-colors focus-ring">
                         <X className="w-5 h-5 text-[var(--color-text-muted)]" aria-hidden="true" />
                     </button>
                 </div>
 
                 <div className="p-4 border-b border-[var(--color-border-light)] flex justify-between items-center" style={{ background: 'var(--color-gold-muted)' }}>
                     <div>
-                        <p className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--color-gold)' }}>Recent Gains</p>
+                        <p className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--color-gold-text)' }}>Recent Gains</p>
                         <p className="text-2xl font-black" style={{ color: 'var(--color-text)' }}>+{totalRecentXP} XP</p>
                     </div>
                     <div className="flex gap-2">
                         {onShare && (
                             <button
                                 onClick={onShare}
-                                className="text-xs text-white px-3 py-2 rounded-lg font-bold shadow-md flex items-center gap-1"
+                                className="hit-area text-xs text-white px-3 py-2 rounded-lg font-bold shadow-md flex items-center gap-1"
                                 style={{ background: 'var(--color-navy)' }}
                             >
                                 <Share2 className="w-3 h-3" /> Share
@@ -128,8 +128,8 @@ export function XPHistoryModal({ isOpen, onClose, lifetimeXP, currentLevel, onSy
                             <button
                                 onClick={handleSync}
                                 disabled={syncing}
-                                className="text-xs text-white px-3 py-2 rounded-lg font-bold shadow-md flex items-center gap-1"
-                                style={{ background: 'var(--color-primary)' }}
+                                className="hit-area text-xs text-white px-3 py-2 rounded-lg font-bold shadow-md flex items-center gap-1"
+                                style={{ background: 'var(--color-primary-strong)' }}
                             >
                                 {syncing ? <Loader2 className="w-3 h-3 animate-spin" /> : 'Sync XP'}
                             </button>

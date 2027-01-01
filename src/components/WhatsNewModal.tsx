@@ -86,7 +86,7 @@ export function WhatsNewModal({ onClose }: WhatsNewModalProps) {
                             key={i}
                             onClick={() => setSlide(i)}
                             aria-label={`Go to slide ${i + 1}`}
-                            className="rounded-full transition-all duration-300"
+                            className="hit-area rounded-full transition-all duration-300"
                             style={{
                                 width: i === slide ? '20px' : '6px',
                                 height: '6px',
@@ -143,7 +143,7 @@ export function WhatsNewModal({ onClose }: WhatsNewModalProps) {
                     {!isLast && (
                         <button
                             onClick={dismiss}
-                            className="w-full text-sm font-medium py-1"
+                            className="hit-area w-full text-sm font-medium py-1"
                             style={{ color: 'rgba(255,255,255,0.35)' }}
                         >
                             Skip

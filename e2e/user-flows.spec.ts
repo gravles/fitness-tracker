@@ -143,8 +143,7 @@ test.describe('Daily Logging Flow', () => {
         await expect(movementToggle).toBeVisible();
         await movementToggle.click();
 
-        // Verify button state changed (becomes active with primary background)
-        await expect(movementToggle).toHaveClass(/bg-\[var\(--color-primary\)\]/);
+        await expect(movementToggle).toHaveAttribute('aria-pressed', 'true');
     });
 
     test('nutrition data can be entered from the Eat capture bar', async ({ page }) => {

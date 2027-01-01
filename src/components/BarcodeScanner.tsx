@@ -105,7 +105,7 @@ export function BarcodeScanner({ onResult, onClose }: Props) {
                     <Barcode className="w-5 h-5" />
                     <span className="font-bold text-sm">Barcode Scanner</span>
                 </div>
-                <button onClick={onClose} className="p-1 rounded-full hover:bg-white/10 text-white transition-colors">
+                <button onClick={onClose} className="hit-area p-1 rounded-full hover:bg-white/10 text-white transition-colors">
                     <X className="w-4 h-4" />
                 </button>
             </div>
@@ -114,7 +114,7 @@ export function BarcodeScanner({ onResult, onClose }: Props) {
                 {/* Camera button */}
                 <button
                     onClick={() => fileInputRef.current?.click()}
-                    className="w-full flex items-center justify-center gap-2 py-3 border-2 border-dashed rounded-xl font-semibold text-sm transition-colors bg-[var(--color-surface-elevated)]"
+                    className="hit-area w-full flex items-center justify-center gap-2 py-3 border-2 border-dashed rounded-xl font-semibold text-sm transition-colors bg-[var(--color-surface-elevated)]"
                     style={{ borderColor: 'var(--color-border)', color: 'var(--color-primary)' }}
                     onMouseEnter={e => { e.currentTarget.style.borderColor = 'var(--color-primary)'; e.currentTarget.style.background = 'rgba(77,137,226,0.05)'; }}
                     onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--color-border)'; e.currentTarget.style.background = ''; }}
@@ -152,8 +152,8 @@ export function BarcodeScanner({ onResult, onClose }: Props) {
                     <button
                         onClick={() => handleLookup(barcode)}
                         disabled={!barcode.trim() || loading}
-                        className="px-4 py-2.5 text-white rounded-xl font-bold disabled:opacity-40 transition-colors"
-                        style={{ background: 'var(--color-primary)' }}
+                        className="hit-area px-4 py-2.5 text-white rounded-xl font-bold disabled:opacity-40 transition-colors"
+                        style={{ background: 'var(--color-primary-strong)' }}
                     >
                         {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
                     </button>
@@ -180,14 +180,14 @@ export function BarcodeScanner({ onResult, onClose }: Props) {
                             ].map(({ label, value, color }) => (
                                 <div key={label} className="bg-[var(--color-bg-subtle)] rounded-lg py-1.5">
                                     <p className={`font-bold text-sm ${color}`}>{value}</p>
-                                    <p className="text-[10px] text-[var(--color-text-muted)]">{label}</p>
+                                    <p className="text-xs text-[var(--color-text-muted)]">{label}</p>
                                 </div>
                             ))}
                         </div>
                         <button
                             onClick={() => { onResult(result); onClose(); }}
-                            className="w-full py-2.5 text-white font-bold rounded-xl transition-colors flex items-center justify-center gap-2 text-sm"
-                            style={{ background: 'var(--color-primary)' }}
+                            className="hit-area w-full py-2.5 text-white font-bold rounded-xl transition-colors flex items-center justify-center gap-2 text-sm"
+                            style={{ background: 'var(--color-primary-strong)' }}
                         >
                             <CheckCircle2 className="w-4 h-4" /> Add to Log
                         </button>

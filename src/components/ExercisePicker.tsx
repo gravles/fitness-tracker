@@ -43,7 +43,7 @@ export function ExercisePicker({ onSelect, onClose }: Props) {
                 <div className="px-5 pt-2 pb-4 border-b border-[var(--color-border-light)]">
                     <div className="flex items-center justify-between mb-3">
                         <h3 className="font-bold text-lg text-[var(--color-text)]">Add Exercise</h3>
-                        <button onClick={onClose} className="p-2 rounded-full hover:bg-[var(--color-bg-subtle)] transition-colors">
+                        <button onClick={onClose} className="hit-area p-2 rounded-full hover:bg-[var(--color-bg-subtle)] transition-colors">
                             <X className="w-5 h-5 text-[var(--color-text-muted)]" />
                         </button>
                     </div>
@@ -68,7 +68,7 @@ export function ExercisePicker({ onSelect, onClose }: Props) {
                     {queryIsNew && (
                         <button
                             onClick={() => handleSelect(query.trim())}
-                            className="w-full flex items-center gap-3 p-3 rounded-xl text-left transition-colors"
+                            className="hit-area w-full flex items-center gap-3 p-3 rounded-xl text-left transition-colors"
                             style={{ background: 'rgba(77,137,226,0.06)', color: 'var(--color-primary)' }}
                         >
                             <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" style={{ background: 'rgba(77,137,226,0.12)' }}>
@@ -90,7 +90,7 @@ export function ExercisePicker({ onSelect, onClose }: Props) {
                                 <button
                                     key={name}
                                     onClick={() => handleSelect(name)}
-                                    className="w-full text-left px-4 py-3 rounded-xl hover:bg-[var(--color-bg-subtle)] text-sm font-medium text-[var(--color-text)] transition-colors active:bg-[var(--color-bg-muted)]"
+                                    className="hit-area w-full text-left px-4 py-3 rounded-xl hover:bg-[var(--color-bg-subtle)] text-sm font-medium text-[var(--color-text)] transition-colors active:bg-[var(--color-bg-muted)]"
                                 >
                                     {name}
                                 </button>

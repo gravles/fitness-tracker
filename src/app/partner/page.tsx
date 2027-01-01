@@ -174,7 +174,7 @@ export default function PartnerPage() {
         <main className="min-h-screen bg-[var(--color-bg)] pb-24">
             <header className="sticky top-0 z-40 bg-[var(--color-surface)]/80 backdrop-blur-lg border-b border-[var(--color-border)]">
                 <div className="max-w-md mx-auto px-4 py-4 flex items-center justify-between">
-                    <Link href="/" className="p-2 -ml-2 rounded-full hover:bg-[var(--color-surface-elevated)]">
+                    <Link href="/" aria-label="Back to Home" className="hit-area p-2 -ml-2 rounded-full hover:bg-[var(--color-surface-elevated)]">
                         <ChevronLeft className="w-5 h-5 text-[var(--color-text)]" />
                     </Link>
                     <h1 className="font-bold text-[var(--color-text)]">{t.partner.title}</h1>
@@ -219,7 +219,7 @@ export default function PartnerPage() {
 
                         {/* Active partners */}
                         {activePartners.map((p, i) => (
-                            <Link key={p.id} href={`/partner/${p.id}`} className="block">
+                            <Link key={p.id} href={`/partner/${p.id}`} className="hit-area block">
                                 <Card stagger={i * 50}>
                                     <div className="flex items-center justify-between">
                                         <div className="flex items-center gap-3">
@@ -256,7 +256,7 @@ export default function PartnerPage() {
                                         </p>
                                     </div>
                                     <button
-                                        className="text-xs text-[var(--color-danger)] font-semibold shrink-0 ml-2"
+                                        className="hit-area text-xs text-[var(--color-danger)] font-semibold shrink-0 ml-2"
                                         disabled={busyId === p.id}
                                         onClick={() => handleCancelInvite(p)}
                                     >
@@ -280,7 +280,7 @@ export default function PartnerPage() {
                             <section>
                                 <h2 className="text-sm font-bold text-[var(--color-text)] mb-3 flex items-center gap-2">
                                     <Inbox className="w-4 h-4" /> {t.partner.inbox.title}
-                                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-[var(--color-primary)] text-white">
+                                    <span className="text-xs font-bold px-1.5 py-0.5 rounded-full bg-[var(--color-primary-strong)] text-white">
                                         {newInbox.length}
                                     </span>
                                 </h2>
@@ -339,7 +339,7 @@ export default function PartnerPage() {
                                     {activePartners.length > 0 && (
                                         <Link
                                             href="/partner/challenges/new"
-                                            className="text-xs font-semibold flex items-center gap-1"
+                                            className="hit-area text-xs font-semibold flex items-center gap-1"
                                             style={{ color: 'var(--color-primary)' }}
                                         >
                                             <Plus className="w-3.5 h-3.5" /> {t.partner.challenges.create}
@@ -353,7 +353,7 @@ export default function PartnerPage() {
                                         {challenges.map(c => (
                                             <Card key={c.id} padding="sm">
                                                 <div className="flex items-center justify-between gap-2">
-                                                    <Link href={`/partner/challenges/${c.id}`} className="min-w-0 flex-1">
+                                                    <Link href={`/partner/challenges/${c.id}`} className="hit-area min-w-0 flex-1">
                                                         <p className="font-semibold text-sm text-[var(--color-text)] truncate">{c.name}</p>
                                                         <p className="text-xs text-[var(--color-text-muted)]">
                                                             {c.status === 'upcoming' ? t.partner.challenges.statusUpcoming
@@ -423,7 +423,7 @@ export default function PartnerPage() {
                                                 <p className="text-xs text-[var(--color-text-secondary)]">
                                                     {n.message ? `${nudgeLabel(n)}: “${n.message}”` : nudgeLabel(n)}
                                                 </p>
-                                                <span className="text-[10px] text-[var(--color-text-muted)] shrink-0">
+                                                <span className="text-xs text-[var(--color-text-muted)] shrink-0">
                                                     {formatDistanceToNow(parseISO(n.created_at), { addSuffix: true })}
                                                 </span>
                                             </div>

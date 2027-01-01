@@ -174,7 +174,7 @@ export default function BodyMetricsPage() {
                     >
                         <button
                             onClick={() => toggleUnit('imperial')}
-                            className="px-2.5 py-1 transition-all"
+                            className="hit-area px-2.5 py-1 transition-all"
                             style={unit === 'imperial'
                                 ? { background: 'var(--color-navy)', color: 'var(--color-gold)' }
                                 : { background: 'transparent', color: 'var(--color-text-muted)' }
@@ -182,7 +182,7 @@ export default function BodyMetricsPage() {
                         >lbs</button>
                         <button
                             onClick={() => toggleUnit('metric')}
-                            className="px-2.5 py-1 transition-all"
+                            className="hit-area px-2.5 py-1 transition-all"
                             style={unit === 'metric'
                                 ? { background: 'var(--color-navy)', color: 'var(--color-gold)' }
                                 : { background: 'transparent', color: 'var(--color-text-muted)' }
@@ -192,7 +192,7 @@ export default function BodyMetricsPage() {
                 </div>
                 <Link
                     href="/trends"
-                    className="flex items-center gap-1.5 text-sm font-semibold px-3 py-2 rounded-xl transition-all active:scale-95"
+                    className="hit-area flex items-center gap-1.5 text-sm font-semibold px-3 py-2 rounded-xl transition-all active:scale-95"
                     style={{ background: 'var(--color-bg-subtle)', color: 'var(--color-primary)' }}
                 >
                     <TrendingUp className="w-4 h-4" />
@@ -216,7 +216,7 @@ export default function BodyMetricsPage() {
                         </span>
                         <span
                             className="ml-auto text-xs px-2 py-0.5 rounded-full font-medium"
-                            style={{ background: 'var(--color-primary)', color: 'white', opacity: 0.85 }}
+                            style={{ background: 'var(--color-primary-strong)', color: 'white', opacity: 0.85 }}
                         >
                             Withings
                         </span>
@@ -230,7 +230,7 @@ export default function BodyMetricsPage() {
                                 style={{ background: 'var(--color-bg-subtle)' }}
                             >
                                 <p className="text-xs font-medium mb-1" style={{ color: 'var(--color-text-muted)' }}>Weight</p>
-                                <p className="text-lg font-bold" style={{ color: 'var(--color-gold)' }}>
+                                <p className="text-lg font-bold" style={{ color: 'var(--color-gold-text)' }}>
                                     {displayWeight(latestBodyComp.weight)}
                                     <span className="text-sm font-normal ml-0.5">{weightUnit}</span>
                                 </p>
@@ -270,7 +270,7 @@ export default function BodyMetricsPage() {
                 }}
             >
                 <div className="flex items-center gap-2 mb-1">
-                    <Zap className="w-4 h-4" style={{ color: 'var(--color-gold)' }} />
+                    <Zap className="w-4 h-4" style={{ color: 'var(--color-gold-text)' }} />
                     <span className="text-xs font-bold uppercase tracking-widest" style={{ color: 'var(--color-text-muted)' }}>
                         Log Manually
                     </span>
@@ -368,7 +368,7 @@ export default function BodyMetricsPage() {
                     onClick={handleSave}
                     disabled={loading || !weight}
                     className="w-full py-4 rounded-xl font-bold flex items-center justify-center gap-2 disabled:opacity-50 transition-all active:scale-[0.98]"
-                    style={{ background: 'var(--color-primary)', color: 'white' }}
+                    style={{ background: 'var(--color-primary-strong)', color: 'white' }}
                 >
                     {loading ? <Loader2 className="animate-spin w-5 h-5" /> : 'Log Measurement'}
                 </button>
@@ -408,7 +408,7 @@ export default function BodyMetricsPage() {
                                             {isWithings && (
                                                 <span
                                                     className="text-xs px-2 py-0.5 rounded-full font-medium"
-                                                    style={{ background: 'var(--color-primary)', color: 'white', opacity: 0.8 }}
+                                                    style={{ background: 'var(--color-primary-strong)', color: 'white', opacity: 0.8 }}
                                                 >
                                                     Withings
                                                 </span>
@@ -425,7 +425,7 @@ export default function BodyMetricsPage() {
                                         )}
                                     </div>
                                     {entry.weight && (
-                                        <div className="text-xl font-bold text-right" style={{ color: 'var(--color-gold)' }}>
+                                        <div className="text-xl font-bold text-right" style={{ color: 'var(--color-gold-text)' }}>
                                             {displayWeight(entry.weight)}
                                             <span className="text-sm font-normal ml-1" style={{ color: 'var(--color-text-muted)' }}>{weightUnit}</span>
                                         </div>

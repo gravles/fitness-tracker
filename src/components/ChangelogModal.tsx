@@ -17,9 +17,9 @@ export function ChangelogModal({ isOpen, onClose }: ChangelogModalProps) {
             date: "May 24, 2026",
             features: [
                 { icon: <Smartphone className="w-4 h-4" style={{ color: 'var(--color-primary)' }} />, text: "iOS and Android native apps published to the App Store and Play Store." },
-                { icon: <Calendar className="w-4 h-4" style={{ color: 'var(--color-gold)' }} />, text: "Subscribe to your workout calendar in Apple Calendar or Google Calendar via a personal webcal:// link." },
-                { icon: <Bell className="w-4 h-4 text-[var(--color-success)]" />, text: "Push notifications for scheduled workouts — configurable lead time (5 min to 1 day before)." },
-                { icon: <Sun className="w-4 h-4" style={{ color: 'var(--color-gold)' }} />, text: "Light / System / Dark theme toggle in Settings." },
+                { icon: <Calendar className="w-4 h-4" style={{ color: 'var(--color-gold-text)' }} />, text: "Subscribe to your workout calendar in Apple Calendar or Google Calendar via a personal webcal:// link." },
+                { icon: <Bell className="w-4 h-4 text-[var(--color-success-text)]" />, text: "Push notifications for scheduled workouts — configurable lead time (5 min to 1 day before)." },
+                { icon: <Sun className="w-4 h-4" style={{ color: 'var(--color-gold-text)' }} />, text: "Light / System / Dark theme toggle in Settings." },
                 { icon: <Rocket className="w-4 h-4" style={{ color: 'var(--color-primary)' }} />, text: "Onboarding flow for new users: name, birthday, height, weight, and fitness goal." },
             ]
         },
@@ -28,8 +28,8 @@ export function ChangelogModal({ isOpen, onClose }: ChangelogModalProps) {
             date: "May 22, 2026",
             features: [
                 { icon: <BookOpen className="w-4 h-4" style={{ color: 'var(--color-primary)' }} />, text: "AI generates a full periodised 12-week training plan tailored to your goal and equipment." },
-                { icon: <Dumbbell className="w-4 h-4" style={{ color: 'var(--color-gold)' }} />, text: "Workout logger pre-loads target weights from your 1RM; notifies you of new PRs." },
-                { icon: <BarChart2 className="w-4 h-4 text-[var(--color-success)]" />, text: "Program adherence dot grid and schedule calendar with color-coded session types." },
+                { icon: <Dumbbell className="w-4 h-4" style={{ color: 'var(--color-gold-text)' }} />, text: "Workout logger pre-loads target weights from your 1RM; notifies you of new PRs." },
+                { icon: <BarChart2 className="w-4 h-4 text-[var(--color-success-text)]" />, text: "Program adherence dot grid and schedule calendar with color-coded session types." },
             ]
         },
         {
@@ -37,15 +37,15 @@ export function ChangelogModal({ isOpen, onClose }: ChangelogModalProps) {
             date: "May 21, 2026",
             features: [
                 { icon: <Dna className="w-4 h-4" style={{ color: 'var(--color-primary)' }} />, text: "Connect Strava, Withings, and Oura in Settings → Health Integrations." },
-                { icon: <Apple className="w-4 h-4" style={{ color: 'var(--color-gold)' }} />, text: "Withings body-composition data (fat %, muscle mass) shown on Trends and Body tabs." },
-                { icon: <Zap className="w-4 h-4 text-[var(--color-success)]" />, text: "lbs / kg unit preference saved to your profile and synced across devices." },
+                { icon: <Apple className="w-4 h-4" style={{ color: 'var(--color-gold-text)' }} />, text: "Withings body-composition data (fat %, muscle mass) shown on Trends and Body tabs." },
+                { icon: <Zap className="w-4 h-4 text-[var(--color-success-text)]" />, text: "lbs / kg unit preference saved to your profile and synced across devices." },
             ]
         },
         {
             version: "v1.3 — AI Nutrition Planner",
             date: "May 21, 2026",
             features: [
-                { icon: <Sparkles className="w-4 h-4" style={{ color: 'var(--color-gold)' }} />, text: "AI-powered meal plan generation using your pantry and prep-time constraints." },
+                { icon: <Sparkles className="w-4 h-4" style={{ color: 'var(--color-gold-text)' }} />, text: "AI-powered meal plan generation using your pantry and prep-time constraints." },
                 { icon: <Brain className="w-4 h-4" style={{ color: 'var(--color-primary)' }} />, text: "Pantry management with macro tracking; populate via photo scan or voice." },
             ]
         },
@@ -53,9 +53,9 @@ export function ChangelogModal({ isOpen, onClose }: ChangelogModalProps) {
             version: "v1.2 — Saved Meals & Coach Memory",
             date: "May 21, 2026",
             features: [
-                { icon: <Rocket className="w-4 h-4 text-[var(--color-success)]" />, text: "Save meals and re-log them with one tap." },
+                { icon: <Rocket className="w-4 h-4 text-[var(--color-success-text)]" />, text: "Save meals and re-log them with one tap." },
                 { icon: <Brain className="w-4 h-4" style={{ color: 'var(--color-primary)' }} />, text: "AI Coach history persists across devices via Supabase." },
-                { icon: <Moon className="w-4 h-4" style={{ color: 'var(--color-gold)' }} />, text: "Progress photos and full body-metrics history in the new Body tab." },
+                { icon: <Moon className="w-4 h-4" style={{ color: 'var(--color-gold-text)' }} />, text: "Progress photos and full body-metrics history in the new Body tab." },
             ]
         },
         {
@@ -63,8 +63,8 @@ export function ChangelogModal({ isOpen, onClose }: ChangelogModalProps) {
             date: "May 20, 2026",
             features: [
                 { icon: <Dumbbell className="w-4 h-4" style={{ color: 'var(--color-primary)' }} />, text: "Workout builder with active session tracker and rest timer." },
-                { icon: <Brain className="w-4 h-4 text-[var(--color-success)]" />, text: "AI Coach can build and save workouts from natural language." },
-                { icon: <Sparkles className="w-4 h-4" style={{ color: 'var(--color-gold)' }} />, text: "AI Weekly Insights with trends across nutrition, movement, and alcohol." },
+                { icon: <Brain className="w-4 h-4 text-[var(--color-success-text)]" />, text: "AI Coach can build and save workouts from natural language." },
+                { icon: <Sparkles className="w-4 h-4" style={{ color: 'var(--color-gold-text)' }} />, text: "AI Weekly Insights with trends across nutrition, movement, and alcohol." },
             ]
         },
         {
@@ -72,7 +72,7 @@ export function ChangelogModal({ isOpen, onClose }: ChangelogModalProps) {
             date: "May 19, 2026",
             features: [
                 { icon: <Bug className="w-4 h-4 text-[var(--color-text-muted)]" />, text: "Core tracking: food diary, workouts, sleep, habits, and streaks." },
-                { icon: <Zap className="w-4 h-4" style={{ color: 'var(--color-gold)' }} />, text: "XP, levels, badges, and shareable achievement cards." },
+                { icon: <Zap className="w-4 h-4" style={{ color: 'var(--color-gold-text)' }} />, text: "XP, levels, badges, and shareable achievement cards." },
             ]
         }
     ];
@@ -87,7 +87,7 @@ export function ChangelogModal({ isOpen, onClose }: ChangelogModalProps) {
                         </h2>
                         <p className="text-sm mt-0.5" style={{ color: 'var(--color-gold)' }}>Changelog &amp; Updates</p>
                     </div>
-                    <button onClick={onClose} className="p-2 hover:bg-white/10 rounded-full transition">
+                    <button onClick={onClose} className="hit-area p-2 hover:bg-white/10 rounded-full transition">
                         <X className="w-5 h-5" />
                     </button>
                 </div>
@@ -118,7 +118,7 @@ export function ChangelogModal({ isOpen, onClose }: ChangelogModalProps) {
                 <div className="p-4 bg-[var(--color-bg-subtle)] border-t border-[var(--color-border-light)]">
                     <button
                         onClick={onClose}
-                        className="w-full py-3 bg-[var(--color-surface-elevated)] border border-[var(--color-border)] rounded-xl font-bold text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors"
+                        className="hit-area w-full py-3 bg-[var(--color-surface-elevated)] border border-[var(--color-border)] rounded-xl font-bold text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors"
                     >
                         Close
                     </button>

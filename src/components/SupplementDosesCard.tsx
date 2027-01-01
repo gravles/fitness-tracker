@@ -32,7 +32,7 @@ export function DoseRow({
             style={{ borderColor: 'var(--color-border-light)', background: 'var(--color-bg-subtle)' }}
         >
             <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider" style={{ color: 'var(--color-text-muted)' }}>
+                <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--color-text-muted)' }}>
                     {dose.scheduled_time ? <span>{dose.scheduled_time.slice(0, 5)}</span> : <span>As needed</span>}
                     {dose.kind === 'medication' && (
                         <span
@@ -58,7 +58,7 @@ export function DoseRow({
                             onClick={onSkip}
                             disabled={busy}
                             aria-label={`Skip ${dose.name}`}
-                            className="px-2.5 py-2 rounded-xl text-xs font-bold transition-all active:scale-95"
+                            className="hit-area px-2.5 py-2 rounded-xl text-xs font-bold transition-all active:scale-95"
                             style={{ background: 'var(--color-bg-subtle)', color: 'var(--color-text-muted)', border: '1px solid var(--color-border-light)' }}
                         >
                             {t.dashboard.doseSkip}
@@ -68,8 +68,8 @@ export function DoseRow({
                         onClick={onTake}
                         disabled={busy}
                         aria-label={`Mark ${dose.name} taken`}
-                        className="px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1 transition-all active:scale-95"
-                        style={{ background: 'var(--color-primary)', color: 'white' }}
+                        className="hit-area px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1 transition-all active:scale-95"
+                        style={{ background: 'var(--color-primary-strong)', color: 'white' }}
                     >
                         {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : t.dashboard.doseTake}
                     </button>
@@ -79,8 +79,8 @@ export function DoseRow({
                 <button
                     onClick={onUndo}
                     disabled={busy || !onUndo}
-                    className="flex-shrink-0 flex items-center gap-1 text-xs font-semibold"
-                    style={{ color: 'var(--color-success)' }}
+                    className="hit-area flex-shrink-0 flex items-center gap-1 text-xs font-semibold"
+                    style={{ color: 'var(--color-success-text)' }}
                     aria-label={onUndo ? `Undo ${dose.name}` : undefined}
                 >
                     <CheckCircle2 className="w-4 h-4" aria-hidden="true" /> {t.dashboard.doseTaken}
@@ -90,7 +90,7 @@ export function DoseRow({
                 <button
                     onClick={onUndo}
                     disabled={busy || !onUndo}
-                    className="flex-shrink-0 flex items-center gap-1 text-xs font-semibold"
+                    className="hit-area flex-shrink-0 flex items-center gap-1 text-xs font-semibold"
                     style={{ color: 'var(--color-text-muted)' }}
                     aria-label={onUndo ? `Undo ${dose.name}` : undefined}
                 >
@@ -132,7 +132,7 @@ export function SupplementDosesCard({ stagger }: { stagger?: number }) {
     return (
         <Card stagger={stagger} aria-label={t.dashboard.supplementDoses}>
             <div className="flex items-center gap-2 mb-3">
-                <Pill className="w-4 h-4" style={{ color: 'var(--color-success)' }} aria-hidden="true" />
+                <Pill className="w-4 h-4" style={{ color: 'var(--color-success-text)' }} aria-hidden="true" />
                 <h3 className="font-semibold text-sm text-[var(--color-text)] uppercase tracking-wide">{t.dashboard.supplementDoses}</h3>
             </div>
 

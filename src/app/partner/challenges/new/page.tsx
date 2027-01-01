@@ -81,7 +81,7 @@ export default function NewChallengePage() {
         <main className="min-h-screen bg-[var(--color-bg)] pb-24">
             <header className="sticky top-0 z-40 bg-[var(--color-surface)]/80 backdrop-blur-lg border-b border-[var(--color-border)]">
                 <div className="max-w-md mx-auto px-4 py-4 flex items-center justify-between">
-                    <Link href="/partner" className="p-2 -ml-2 rounded-full hover:bg-[var(--color-surface-elevated)]">
+                    <Link href="/partner" className="hit-area p-2 -ml-2 rounded-full hover:bg-[var(--color-surface-elevated)]">
                         <ChevronLeft className="w-5 h-5 text-[var(--color-text)]" />
                     </Link>
                     <h1 className="font-bold text-[var(--color-text)]">{t.partner.challenges.create}</h1>
@@ -142,7 +142,7 @@ export default function NewChallengePage() {
                             </div>
                             <button
                                 onClick={() => setIsAnonymous(!isAnonymous)}
-                                className="w-full flex items-center justify-between p-3 rounded-xl border text-left"
+                                className="hit-area w-full flex items-center justify-between p-3 rounded-xl border text-left"
                                 style={{
                                     borderColor: isAnonymous ? 'var(--color-gold-border)' : 'var(--color-border-light)',
                                     background: isAnonymous ? 'var(--color-gold-muted)' : 'var(--color-bg-subtle)',
@@ -150,7 +150,7 @@ export default function NewChallengePage() {
                             >
                                 <div>
                                     <p className="text-sm font-semibold text-[var(--color-text)]">{t.partner.challenges.anonymous}</p>
-                                    <p className="text-[11px] text-[var(--color-text-muted)]">{t.partner.challenges.anonymousDesc}</p>
+                                    <p className="text-xs text-[var(--color-text-muted)]">{t.partner.challenges.anonymousDesc}</p>
                                 </div>
                                 {isAnonymous && <Check className="w-4 h-4 shrink-0" style={{ color: 'var(--color-gold-text)' }} />}
                             </button>
@@ -167,7 +167,7 @@ export default function NewChallengePage() {
                                         <button
                                             key={p.id}
                                             onClick={() => toggle(p.id)}
-                                            className={`w-full flex items-center justify-between p-3 rounded-xl border text-left transition-all ${
+                                            className={`hit-area w-full flex items-center justify-between p-3 rounded-xl border text-left transition-all ${
                                                 selected
                                                     ? 'border-[var(--color-gold)] bg-[var(--color-gold-muted)]'
                                                     : 'border-[var(--color-border-light)] bg-[var(--color-surface-elevated)]'

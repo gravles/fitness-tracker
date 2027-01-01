@@ -252,12 +252,12 @@ export function Timeline({ entries, onDuplicate, onEdit, onDelete, onFavorite, o
               >
                 <div className="min-w-0">
                   <p className="text-[13px] font-bold text-[var(--color-text)] truncate">{w.activity_type}</p>
-                  <p className="mt-px text-[11px]" style={{ color: 'var(--color-text-muted)' }}>
+                  <p className="mt-px text-xs" style={{ color: 'var(--color-text-muted)' }}>
                     {[time, w.source === 'strava' ? 'synced from Strava' : 'workout'].filter(Boolean).join(' · ')}
                   </p>
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
-                  <span className="text-[11px] font-bold" style={{ color }}>
+                  <span className="text-xs font-bold" style={{ color }}>
                     {w.duration} min
                   </span>
                   {onShareWorkout && (
@@ -265,7 +265,7 @@ export function Timeline({ entries, onDuplicate, onEdit, onDelete, onFavorite, o
                       onClick={() => onShareWorkout(w)}
                       aria-label={`Share ${w.activity_type} with partner`}
                       className="p-1.5 rounded-lg tap-target focus-ring"
-                      style={{ color: 'var(--color-text-muted)', minWidth: 32, minHeight: 32 }}
+                      style={{ color: 'var(--color-text-muted)' }}
                     >
                       <Share2 className="w-4 h-4" aria-hidden="true" />
                     </button>
@@ -292,15 +292,15 @@ export function Timeline({ entries, onDuplicate, onEdit, onDelete, onFavorite, o
             >
               <div className="min-w-0">
                 <p className="text-[13px] font-bold truncate" style={{ color: 'var(--color-text-secondary)' }}>{meal.name}</p>
-                <p className="mt-px text-[11px]" style={{ color: 'var(--color-text-muted)' }}>
+                <p className="mt-px text-xs" style={{ color: 'var(--color-text-muted)' }}>
                   {[time ?? meal.slot, 'planned', `${meal.protein}g protein`].filter(Boolean).join(' · ')}
                 </p>
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   onClick={() => onLogPlanned(meal)}
-                  className="text-[11px] font-bold px-3 py-1.5 rounded-full focus-ring tap-target"
-                  style={{ color, border: `1px solid color-mix(in srgb, ${color} 40%, transparent)` }}
+                  className="text-xs font-bold px-3 py-1.5 rounded-full focus-ring tap-target"
+                  style={{ color: 'var(--color-gold-text)', border: '1px solid var(--color-gold-border)' }}
                   aria-label={`Log planned meal ${meal.name}`}
                 >
                   Ate it
@@ -308,7 +308,7 @@ export function Timeline({ entries, onDuplicate, onEdit, onDelete, onFavorite, o
                 <button
                   onClick={() => onSkipPlanned(meal)}
                   className="p-1.5 rounded-full focus-ring tap-target"
-                  style={{ color: 'var(--color-text-muted)', minWidth: 32, minHeight: 32 }}
+                  style={{ color: 'var(--color-text-muted)' }}
                   aria-label={`Skip planned meal ${meal.name} — off plan`}
                   title="Skip — off plan"
                 >

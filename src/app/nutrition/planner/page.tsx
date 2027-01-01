@@ -11,7 +11,7 @@ import {
 import { ShareToPartnerSheet } from '@/components/ShareToPartnerSheet';
 import { toast } from 'sonner';
 import { confirm } from '@/components/ConfirmDialog';
-import { LoadError, Modal, Button } from '@/components/ui';
+import { LoadError, Modal, Button, SegmentedTabs } from '@/components/ui';
 import { useTabParam } from '@/lib/useTabParam';
 import { TabPageSkeleton } from '@/components/Skeleton';
 import { supabase } from '@/lib/supabase';
@@ -82,7 +82,7 @@ function MacroPill({ label, value, target }: { label: string; value: number; tar
     return (
         <div className="flex-1 text-center">
             <div className="text-xs font-bold" style={{ color: macroColor(pct) }}>{value}g</div>
-            <div className="text-[10px]" style={{ color: 'var(--color-text-muted)' }}>{label}</div>
+            <div className="text-xs" style={{ color: 'var(--color-text-muted)' }}>{label}</div>
         </div>
     );
 }
@@ -107,7 +107,7 @@ function MealCard({
                     {(() => { const MealIcon = MEAL_ICONS[mealType]; return MealIcon ? <MealIcon className="w-3.5 h-3.5" aria-hidden="true" /> : null; })()}
                     {MEAL_LABELS[mealType]}
                 </span>
-                <button onClick={onRegenerate} disabled={isRegenerating} className="text-xs font-medium" style={{ color: 'var(--color-primary)' }}>
+                <button onClick={onRegenerate} disabled={isRegenerating} className="hit-area text-xs font-medium" style={{ color: 'var(--color-primary)' }}>
                     {isRegenerating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Generate'}
                 </button>
             </div>
@@ -121,7 +121,7 @@ function MealCard({
         >
             <div className="flex items-start justify-between gap-2">
                 <div>
-                    <p className="text-[10px] font-semibold uppercase tracking-wider flex items-center gap-1" style={{ color: 'var(--color-text-muted)' }}>
+                    <p className="text-xs font-semibold uppercase tracking-wider flex items-center gap-1" style={{ color: 'var(--color-text-muted)' }}>
                         {(() => { const MealIcon = MEAL_ICONS[mealType]; return MealIcon ? <MealIcon className="w-3 h-3" aria-hidden="true" /> : null; })()}
                         {MEAL_LABELS[mealType]}
                     </p>
@@ -131,7 +131,7 @@ function MealCard({
                     <button
                         onClick={onRegenerate}
                         disabled={isRegenerating}
-                        className="p-1.5 rounded-lg transition-colors"
+                        className="hit-area p-1.5 rounded-lg transition-colors"
                         style={{ color: 'var(--color-text-muted)', background: 'var(--color-bg-subtle)' }}
                         title="Regenerate this meal"
                     >
@@ -140,8 +140,8 @@ function MealCard({
                     <button
                         onClick={onLog}
                         disabled={isLogging}
-                        className="px-2.5 py-1 rounded-lg text-xs font-bold flex items-center gap-1 transition-all active:scale-95"
-                        style={{ background: 'var(--color-primary)', color: 'white' }}
+                        className="hit-area px-2.5 py-1 rounded-lg text-xs font-bold flex items-center gap-1 transition-all active:scale-95"
+                        style={{ background: 'var(--color-primary-strong)', color: 'white' }}
                     >
                         {isLogging ? <Loader2 className="w-3 h-3 animate-spin" /> : <><CheckCircle2 className="w-3 h-3" /> Log</>}
                     </button>
@@ -153,15 +153,15 @@ function MealCard({
 
             {/* Prep time + macros */}
             <div className="flex items-center justify-between pt-1 border-t" style={{ borderColor: 'var(--color-border-light)' }}>
-                <div className="flex items-center gap-1 text-[10px]" style={{ color: 'var(--color-text-muted)' }}>
+                <div className="flex items-center gap-1 text-xs" style={{ color: 'var(--color-text-muted)' }}>
                     <Clock className="w-3 h-3" />
                     {meal.prep_time_min} min
                 </div>
-                <div className="flex gap-3 text-[10px]">
+                <div className="flex gap-3 text-xs">
                     <span style={{ color: 'var(--color-primary)' }}><b>{meal.macros.protein}g</b> P</span>
                     <span style={{ color: 'var(--color-text-muted)' }}><b>{meal.macros.carbs}g</b> C</span>
                     <span style={{ color: 'var(--color-text-muted)' }}><b>{meal.macros.fat}g</b> F</span>
-                    <span style={{ color: 'var(--color-gold)' }}><b>{meal.macros.calories}</b> cal</span>
+                    <span style={{ color: 'var(--color-gold-text)' }}><b>{meal.macros.calories}</b> cal</span>
                 </div>
             </div>
         </div>
@@ -564,9 +564,9 @@ export default function NutritionPage() {
     }, {} as Record<string, PantryItem[]>);
 
     const PREP_BADGE: Record<string, { label: string; color: string }> = {
-        'no-prep': { label: 'No prep', color: 'var(--color-success)' },
+        'no-prep': { label: 'No prep', color: 'var(--color-success-text)' },
         'quick': { label: 'Quick', color: 'var(--color-primary)' },
-        'standard': { label: 'Standard', color: 'var(--color-gold)' },
+        'standard': { label: 'Standard', color: 'var(--color-gold-text)' },
         'extended': { label: 'Extended', color: '#9b72cf' },
     };
 
@@ -598,29 +598,25 @@ export default function NutritionPage() {
                 </div>
                 <button
                     onClick={() => { setShowPrefs(true); setEditPrefs(prefs); }}
-                    className="p-2.5 rounded-xl border border-[var(--color-border-light)] bg-[var(--color-surface-elevated)]"
+                    aria-label="Planner settings"
+                    className="hit-area p-2.5 rounded-xl border border-[var(--color-border-light)] bg-[var(--color-surface-elevated)]"
                     style={{ color: 'var(--color-text-muted)' }}
                 >
                     <Settings2 className="w-5 h-5" />
                 </button>
             </div>
 
-            {/* Tabs */}
-            <div className="flex gap-1 p-1 rounded-xl" style={{ background: 'var(--color-bg-subtle)' }}>
-                {(['today', 'plan', 'meals', 'pantry'] as const).map(t => (
-                    <button
-                        key={t}
-                        onClick={() => setTab(t)}
-                        className="flex-1 py-2 rounded-lg text-xs font-semibold capitalize transition-all"
-                        style={tab === t
-                            ? { background: 'var(--color-surface-elevated)', color: 'var(--color-text)', boxShadow: '0 1px 3px rgba(0,0,0,0.1)' }
-                            : { color: 'var(--color-text-muted)' }
-                        }
-                    >
-                        {t === 'today' ? 'Today' : t === 'plan' ? 'Week' : t === 'meals' ? `Meals${savedMeals.length > 0 ? ` (${savedMeals.length})` : ''}` : `Pantry`}
-                    </button>
-                ))}
-            </div>
+            <SegmentedTabs
+                aria-label="Planner sections"
+                options={[
+                    { value: 'today', label: 'Today' },
+                    { value: 'plan', label: 'Week' },
+                    { value: 'meals', label: 'Meals' },
+                    { value: 'pantry', label: 'Pantry' },
+                ]}
+                value={tab}
+                onChange={setTab}
+            />
 
             {/* ── TODAY TAB ─────────────────────────────────────────────────────── */}
             {tab === 'today' && (
@@ -630,7 +626,7 @@ export default function NutritionPage() {
                         <div className="p-4 rounded-2xl border border-[var(--color-border-light)] bg-[var(--color-surface-elevated)]">
                             <div className="flex items-center justify-between mb-3">
                                 <span className="text-xs font-bold uppercase tracking-wider text-[var(--color-text-muted)]">Planned today</span>
-                                <span className="text-sm font-bold" style={{ color: 'var(--color-gold)' }}>{todayTotals.calories} cal</span>
+                                <span className="text-sm font-bold" style={{ color: 'var(--color-gold-text)' }}>{todayTotals.calories} cal</span>
                             </div>
                             <div className="flex gap-2">
                                 <MacroPill label="Protein" value={todayTotals.protein} target={settings?.target_protein || 150} />
@@ -691,7 +687,7 @@ export default function NutritionPage() {
                         <button
                             onClick={() => generateMeals([todayStr])}
                             disabled={!!generating}
-                            className="w-full py-3 rounded-2xl text-sm font-semibold border transition-all"
+                            className="hit-area w-full py-3 rounded-2xl text-sm font-semibold border transition-all"
                             style={{ borderColor: 'var(--color-border)', color: 'var(--color-text-muted)' }}
                         >
                             {generating === todayStr ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : 'Regenerate all meals'}
@@ -705,13 +701,13 @@ export default function NutritionPage() {
                 <div className="space-y-4">
                     {/* Week nav + generate */}
                     <div className="flex items-center justify-between">
-                        <button onClick={() => setWeekStart(w => addDays(w, -7))} className="p-2 rounded-xl" style={{ background: 'var(--color-bg-subtle)' }}>
+                        <button onClick={() => setWeekStart(w => addDays(w, -7))} className="hit-area p-2 rounded-xl" style={{ background: 'var(--color-bg-subtle)' }}>
                             <ChevronLeft className="w-5 h-5 text-[var(--color-text-muted)]" />
                         </button>
                         <span className="text-sm font-bold text-[var(--color-text)]">
                             {format(weekStart, 'MMM d')} – {format(addDays(weekStart, 6), 'MMM d, yyyy')}
                         </span>
-                        <button onClick={() => setWeekStart(w => addDays(w, 7))} className="p-2 rounded-xl" style={{ background: 'var(--color-bg-subtle)' }}>
+                        <button onClick={() => setWeekStart(w => addDays(w, 7))} className="hit-area p-2 rounded-xl" style={{ background: 'var(--color-bg-subtle)' }}>
                             <ChevronRight className="w-5 h-5 text-[var(--color-text-muted)]" />
                         </button>
                     </div>
@@ -748,12 +744,12 @@ export default function NutritionPage() {
                                     <div>
                                         <span className="font-bold text-sm text-[var(--color-text)]">{format(day, 'EEEE')}</span>
                                         <span className="text-xs text-[var(--color-text-muted)] ml-2">{format(day, 'MMM d')}</span>
-                                        {isToday && <span className="ml-2 text-[10px] font-bold px-1.5 py-0.5 rounded-full" style={{ background: 'var(--color-primary)', color: 'white' }}>Today</span>}
+                                        {isToday && <span className="ml-2 text-xs font-bold px-1.5 py-0.5 rounded-full" style={{ background: 'var(--color-primary-strong)', color: 'white' }}>Today</span>}
                                     </div>
                                     <button
                                         onClick={() => generateMeals([dateStr])}
                                         disabled={!!generating}
-                                        className="text-xs font-semibold flex items-center gap-1"
+                                        className="hit-area text-xs font-semibold flex items-center gap-1"
                                         style={{ color: hasMeals ? 'var(--color-text-muted)' : 'var(--color-primary)' }}
                                     >
                                         {generating === dateStr
@@ -815,7 +811,7 @@ export default function NutritionPage() {
                                 <div className="flex items-start justify-between gap-2">
                                     <div>
                                         <div className="flex items-center gap-2">
-                                            <BookMarked className="w-4 h-4 flex-shrink-0" style={{ color: 'var(--color-gold)' }} />
+                                            <BookMarked className="w-4 h-4 flex-shrink-0" style={{ color: 'var(--color-gold-text)' }} />
                                             <h3 className="font-bold text-[var(--color-text)]">{meal.name}</h3>
                                         </div>
                                         <p className="text-xs mt-1" style={{ color: 'var(--color-text-muted)' }}>
@@ -841,13 +837,13 @@ export default function NutritionPage() {
                                                 }
                                             }}
                                             className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-all active:scale-95"
-                                            style={{ background: 'var(--color-primary)', color: 'white' }}
+                                            style={{ background: 'var(--color-primary-strong)', color: 'white' }}
                                         >
                                             <PlayCircle className="w-3.5 h-3.5" /> Log today
                                         </button>
                                         <button
                                             onClick={() => setShareMeal(meal)}
-                                            className="p-2 rounded-xl transition-all"
+                                            className="hit-area p-2 rounded-xl transition-all"
                                             style={{ color: 'var(--color-primary)', background: 'rgba(77,137,226,0.08)' }}
                                             title="Send to partner"
                                         >
@@ -860,7 +856,7 @@ export default function NutritionPage() {
                                                 setSavedMeals(prev => prev.filter(m => m.id !== meal.id));
                                                 toast.success('Meal deleted');
                                             }}
-                                            className="p-2 rounded-xl transition-all"
+                                            className="hit-area p-2 rounded-xl transition-all"
                                             style={{ color: 'var(--color-danger)', background: 'rgba(239,68,68,0.08)' }}
                                         >
                                             <Trash2 className="w-4 h-4" />
@@ -872,14 +868,14 @@ export default function NutritionPage() {
                                     {meal.food_items.slice(0, 5).map((item: any, i: number) => (
                                         <span
                                             key={i}
-                                            className="text-[11px] px-2 py-0.5 rounded-full"
+                                            className="text-xs px-2 py-0.5 rounded-full"
                                             style={{ background: 'var(--color-bg-subtle)', color: 'var(--color-text-muted)' }}
                                         >
                                             {item.name}
                                         </span>
                                     ))}
                                     {meal.food_items.length > 5 && (
-                                        <span className="text-[11px] px-2 py-0.5 rounded-full" style={{ background: 'var(--color-bg-subtle)', color: 'var(--color-text-muted)' }}>
+                                        <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: 'var(--color-bg-subtle)', color: 'var(--color-text-muted)' }}>
                                             +{meal.food_items.length - 5} more
                                         </span>
                                     )}
@@ -950,7 +946,7 @@ export default function NutritionPage() {
 
                             <button
                                 onClick={() => setShowAddItem(true)}
-                                className="w-full py-2.5 rounded-2xl text-sm font-semibold flex items-center justify-center gap-1.5 border border-dashed transition-all"
+                                className="hit-area w-full py-2.5 rounded-2xl text-sm font-semibold flex items-center justify-center gap-1.5 border border-dashed transition-all"
                                 style={{ borderColor: 'var(--color-border)', color: 'var(--color-text-muted)' }}
                             >
                                 <Plus className="w-3.5 h-3.5" /> Add manually
@@ -981,9 +977,9 @@ export default function NutritionPage() {
                                         <button
                                             key={cat}
                                             onClick={() => setNewItem(p => ({ ...p, category: cat }))}
-                                            className="px-3 py-1 rounded-full text-xs font-semibold transition-all"
+                                            className="hit-area px-3 py-1 rounded-full text-xs font-semibold transition-all"
                                             style={newItem.category === cat
-                                                ? { background: 'var(--color-primary)', color: 'white' }
+                                                ? { background: 'var(--color-primary-strong)', color: 'white' }
                                                 : { background: 'var(--color-bg-subtle)', color: 'var(--color-text-muted)' }
                                             }
                                         >
@@ -1001,14 +997,14 @@ export default function NutritionPage() {
                                         <button
                                             key={pt.value}
                                             onClick={() => setNewItem(p => ({ ...p, prep_time: pt.value }))}
-                                            className="py-2 px-3 rounded-xl text-left transition-all border"
+                                            className="hit-area py-2 px-3 rounded-xl text-left transition-all border"
                                             style={newItem.prep_time === pt.value
                                                 ? { background: 'var(--color-primary)', borderColor: 'var(--color-primary)', color: 'white' }
                                                 : { background: 'var(--color-bg-subtle)', borderColor: 'var(--color-border)', color: 'var(--color-text-muted)' }
                                             }
                                         >
                                             <p className="text-xs font-bold">{pt.label}</p>
-                                            <p className="text-[10px]">{pt.desc}</p>
+                                            <p className="text-xs">{pt.desc}</p>
                                         </button>
                                     ))}
                                 </div>
@@ -1027,7 +1023,7 @@ export default function NutritionPage() {
                             <div className="flex gap-2">
                                 <button
                                     onClick={() => { setShowAddItem(false); setNewItem({ category: 'Protein', prep_time: 'quick' }); }}
-                                    className="flex-1 py-2.5 rounded-xl font-semibold text-sm"
+                                    className="hit-area flex-1 py-2.5 rounded-xl font-semibold text-sm"
                                     style={{ background: 'var(--color-bg-subtle)', color: 'var(--color-text-muted)' }}
                                 >
                                     Cancel
@@ -1035,8 +1031,8 @@ export default function NutritionPage() {
                                 <button
                                     onClick={handleAddItem}
                                     disabled={addingItem || !newItem.name?.trim()}
-                                    className="flex-1 py-2.5 rounded-xl font-bold text-sm flex items-center justify-center gap-1.5"
-                                    style={{ background: 'var(--color-primary)', color: 'white' }}
+                                    className="hit-area flex-1 py-2.5 rounded-xl font-bold text-sm flex items-center justify-center gap-1.5"
+                                    style={{ background: 'var(--color-primary-strong)', color: 'white' }}
                                 >
                                     {addingItem ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Add to Pantry'}
                                 </button>
@@ -1061,14 +1057,14 @@ export default function NutritionPage() {
                                                 {item.notes && <p className="text-xs text-[var(--color-text-muted)] truncate">{item.notes}</p>}
                                             </div>
                                             <span
-                                                className="text-[10px] font-bold px-2 py-0.5 rounded-full flex-shrink-0"
+                                                className="text-xs font-bold px-2 py-0.5 rounded-full flex-shrink-0"
                                                 style={{ background: `${badge?.color}18`, color: badge?.color }}
                                             >
                                                 {badge?.label}
                                             </span>
                                             <button
                                                 onClick={() => handleDeleteItem(item.id)}
-                                                className="p-1.5 rounded-lg flex-shrink-0"
+                                                className="hit-area p-1.5 rounded-lg flex-shrink-0"
                                                 style={{ color: 'var(--color-text-muted)' }}
                                             >
                                                 <Trash2 className="w-4 h-4" />
@@ -1094,7 +1090,7 @@ export default function NutritionPage() {
                                 {' · '}
                                 <button
                                     onClick={() => setReviewItems(items => items.map(i => ({ ...i, selected: true })))}
-                                    className="font-semibold"
+                                    className="hit-area font-semibold"
                                     style={{ color: 'var(--color-primary)' }}
                                 >
                                     Select all
@@ -1103,7 +1099,7 @@ export default function NutritionPage() {
                         </div>
                         <button
                             onClick={() => setShowReview(false)}
-                            className="p-2 rounded-xl"
+                            className="hit-area p-2 rounded-xl"
                             style={{ background: 'var(--color-bg-subtle)' }}
                         >
                             <X className="w-5 h-5 text-[var(--color-text-muted)]" />
@@ -1126,7 +1122,7 @@ export default function NutritionPage() {
                                     {/* Checkbox */}
                                     <button
                                         onClick={() => setReviewItems(its => its.map((it, i) => i === idx ? { ...it, selected: !it.selected } : it))}
-                                        className="mt-0.5 flex-shrink-0"
+                                        className="hit-area mt-0.5 flex-shrink-0"
                                     >
                                         {item.selected
                                             ? <CheckCircle2 className="w-5 h-5" style={{ color: 'var(--color-primary)' }} />
@@ -1149,9 +1145,9 @@ export default function NutritionPage() {
                                                 <button
                                                     key={cat}
                                                     onClick={() => setReviewItems(its => its.map((it, i) => i === idx ? { ...it, category: cat } : it))}
-                                                    className="px-2 py-0.5 rounded-full text-[10px] font-bold transition-all"
+                                                    className="hit-area px-2 py-0.5 rounded-full text-xs font-bold transition-all"
                                                     style={item.category === cat
-                                                        ? { background: 'var(--color-primary)', color: 'white' }
+                                                        ? { background: 'var(--color-primary-strong)', color: 'white' }
                                                         : { background: 'var(--color-bg-subtle)', color: 'var(--color-text-muted)', border: '1px solid var(--color-border-light)' }
                                                     }
                                                 >
@@ -1166,7 +1162,7 @@ export default function NutritionPage() {
                                                 <button
                                                     key={pt.value}
                                                     onClick={() => setReviewItems(its => its.map((it, i) => i === idx ? { ...it, prep_time: pt.value } : it))}
-                                                    className="px-2 py-0.5 rounded-full text-[10px] font-bold transition-all"
+                                                    className="hit-area px-2 py-0.5 rounded-full text-xs font-bold transition-all"
                                                     style={item.prep_time === pt.value
                                                         ? { background: 'var(--color-gold)', color: 'white' }
                                                         : { background: 'var(--color-bg-subtle)', color: 'var(--color-text-muted)', border: '1px solid var(--color-border-light)' }
@@ -1219,9 +1215,9 @@ export default function NutritionPage() {
                                         <button
                                             key={mins}
                                             onClick={() => setEditPrefs(p => ({ ...p, [key]: mins }))}
-                                            className="flex-1 py-2 rounded-xl text-sm font-bold transition-all"
+                                            className="hit-area flex-1 py-2 rounded-xl text-sm font-bold transition-all"
                                             style={editPrefs[key] === mins
-                                                ? { background: 'var(--color-primary)', color: 'white' }
+                                                ? { background: 'var(--color-primary-strong)', color: 'white' }
                                                 : { background: 'var(--color-bg-subtle)', color: 'var(--color-text-muted)' }
                                             }
                                         >

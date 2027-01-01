@@ -348,7 +348,7 @@ export default function ActiveWorkoutPage() {
                         value={session.title}
                         onChange={e => update({ ...session, title: e.target.value })}
                         aria-label="Workout title"
-                        className="w-full bg-transparent outline-none font-bold text-[var(--color-text)] truncate"
+                        className="hit-area w-full bg-transparent outline-none font-bold text-[var(--color-text)] truncate"
                         style={{ fontFamily: 'var(--font-display)' }}
                     />
                     <p className="text-sm tabular-nums text-[var(--color-text-muted)] flex items-center gap-1.5">

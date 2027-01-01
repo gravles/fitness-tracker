@@ -56,7 +56,7 @@ export function XpRow({ level, xp, onClick }: Props) {
   return (
     <button
       onClick={onClick}
-      className="w-full flex items-center gap-3 px-4 py-3 text-left focus-ring transition-kinetic active:scale-[0.99]"
+      className="hit-area w-full flex items-center gap-3 px-4 py-3 text-left focus-ring transition-kinetic active:scale-[0.99]"
       style={{
         background: 'var(--color-surface-elevated)',
         border: '1px solid var(--color-border-light)',
@@ -81,7 +81,7 @@ export function XpRow({ level, xp, onClick }: Props) {
           style={{ width: `${percent}%`, background: 'var(--color-gold)' }}
         />
       </span>
-      <span className="text-[11px] tabular-nums shrink-0" style={{ color: 'var(--color-text-muted)' }}>
+      <span className="text-xs tabular-nums shrink-0" style={{ color: 'var(--color-text-muted)' }}>
         {toNext.toLocaleString()} {t.levelProgress.xpToNext}
       </span>
     </button>

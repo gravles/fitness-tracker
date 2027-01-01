@@ -19,7 +19,8 @@ export default function HelpPage() {
                 <div className="p-4 flex items-center gap-4">
                     <Link
                         href="/settings"
-                        className="p-2 rounded-full transition-colors"
+                        aria-label="Back to settings"
+                        className="hit-area p-2 rounded-full transition-colors"
                         style={{ color: 'var(--color-text-muted)' }}
                     >
                         <ChevronLeft className="w-6 h-6" />
@@ -52,7 +53,7 @@ export default function HelpPage() {
                 <Section
                     id="food"
                     title="Smart Food Logging"
-                    icon={<Utensils className="w-5 h-5" style={{ color: 'var(--color-success)' }} />}
+                    icon={<Utensils className="w-5 h-5" style={{ color: 'var(--color-success-text)' }} />}
                     isOpen={openSection === 'food'}
                     onClick={() => toggle('food')}
                 >
@@ -86,7 +87,7 @@ export default function HelpPage() {
                 <Section
                     id="nutrition"
                     title="Meal Planner"
-                    icon={<UtensilsCrossed className="w-5 h-5" style={{ color: 'var(--color-gold)' }} />}
+                    icon={<UtensilsCrossed className="w-5 h-5" style={{ color: 'var(--color-gold-text)' }} />}
                     isOpen={openSection === 'nutrition'}
                     onClick={() => toggle('nutrition')}
                 >

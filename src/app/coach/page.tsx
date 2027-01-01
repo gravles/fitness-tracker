@@ -128,7 +128,7 @@ export default function CoachPage() {
                     </div>
                     <div>
                         <h1 className="font-bold text-xl text-[var(--color-text)]">Smart Coach</h1>
-                        <p className="text-xs text-[var(--color-success)] flex items-center gap-1">
+                        <p className="text-xs text-[var(--color-success-text)] flex items-center gap-1">
                             <span className="w-2 h-2 bg-[var(--color-success)] rounded-full animate-pulse" />
                             Online • Analyzing your data
                         </p>
@@ -137,7 +137,7 @@ export default function CoachPage() {
                 {messages.length > 1 && !showClearConfirm && (
                     <button
                         onClick={() => setShowClearConfirm(true)}
-                        className="text-xs font-bold px-3 py-1.5 rounded-lg transition-colors"
+                        className="hit-area text-xs font-bold px-3 py-1.5 rounded-lg transition-colors"
                         style={{ color: 'var(--color-text-muted)' }}
                     >
                         <Trash2 className="w-4 h-4 inline mr-1" />Clear
@@ -158,11 +158,11 @@ export default function CoachPage() {
                                     localStorage.removeItem('coach_history');
                                 }
                             }}
-                            className="text-xs font-bold px-2.5 py-1 rounded-lg bg-red-500/10 text-[var(--color-danger)]"
+                            className="hit-area text-xs font-bold px-2.5 py-1 rounded-lg bg-red-500/10 text-[var(--color-danger)]"
                         >Yes</button>
                         <button
                             onClick={() => setShowClearConfirm(false)}
-                            className="text-xs font-bold px-2.5 py-1 rounded-lg"
+                            className="hit-area text-xs font-bold px-2.5 py-1 rounded-lg"
                             style={{ background: 'var(--color-bg-subtle)', color: 'var(--color-text-muted)' }}
                         >No</button>
                     </div>
@@ -180,14 +180,14 @@ export default function CoachPage() {
                     <div key={i} className={`flex gap-3 ${m.role === 'user' ? 'flex-row-reverse' : ''}`}>
                         <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${
                             m.role === 'user'
-                                ? 'bg-[var(--color-primary)] text-white'
+                                ? 'bg-[var(--color-primary-strong)] text-white'
                                 : 'bg-[var(--color-primary)]/10 text-[var(--color-primary)]'
                         }`}>
                             {m.role === 'user' ? <User className="w-4 h-4" /> : <Sparkles className="w-4 h-4" />}
                         </div>
                         <div className={`max-w-[85%] p-4 rounded-2xl text-sm leading-relaxed whitespace-pre-wrap ${
                             m.role === 'user'
-                                ? 'bg-[var(--color-primary)] text-white rounded-tr-none'
+                                ? 'bg-[var(--color-primary-strong)] text-white rounded-tr-none'
                                 : 'bg-[var(--color-surface-elevated)] text-[var(--color-text)] border border-[var(--color-border-light)] shadow-sm rounded-tl-none'
                         }`}>
                             {m.content}
@@ -218,7 +218,7 @@ export default function CoachPage() {
                                                 toast.error(`Failed to save template: ${e.message}`);
                                             }
                                         }}
-                                        className="w-full py-2 bg-[var(--color-primary)] text-white rounded-lg text-xs font-bold hover:opacity-90 transition-opacity"
+                                        className="w-full py-2 bg-[var(--color-primary-strong)] text-white rounded-lg text-xs font-bold hover:opacity-90 transition-opacity"
                                     >
                                         Save to Templates
                                     </button>
@@ -256,7 +256,8 @@ export default function CoachPage() {
                     <button
                         onClick={handleSend}
                         disabled={!input.trim() || loading}
-                        className="bg-[var(--color-primary)] text-white p-3 rounded-xl hover:opacity-90 disabled:opacity-40 shadow-lg shadow-[var(--color-primary)]/20 transition-all active:scale-95"
+                        aria-label="Send"
+                        className="hit-area bg-[var(--color-primary-strong)] text-white p-3 rounded-xl hover:opacity-90 disabled:opacity-40 shadow-lg shadow-[var(--color-primary)]/20 transition-all active:scale-95"
                     >
                         <Send className="w-5 h-5" />
                     </button>
