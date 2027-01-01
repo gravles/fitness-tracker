@@ -24,6 +24,7 @@ import {
     PantryItem, PlannedMeal, NutritionPrefs, DEFAULT_NUTRITION_PREFS, SavedMeal, isAuthError } from '@/lib/api';
 import { getPlannedMealsForRange, logPlannedMealAsEaten, PlannedMeal as CoachPlannedMeal } from '@/lib/meal-plan-api';
 import { PlannedMealRow } from '@/components/PlannedMealsCard';
+import { asNewEntry } from '@/lib/food-ops';
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
@@ -373,6 +374,7 @@ export default function NutritionPage() {
                 protein: meal.macros.protein,
                 carbs: meal.macros.carbs,
                 fat: meal.macros.fat,
+                source: 'plan' as const,
             };
             await appendFoodItems(date, [newItem]);
             toast.success(`${meal.name} logged!`);
@@ -828,7 +830,7 @@ export default function NutritionPage() {
                                             onClick={async () => {
                                                 try {
                                                     const today = format(new Date(), 'yyyy-MM-dd');
-                                                    await appendFoodItems(today, meal.food_items);
+                                                    await appendFoodItems(today, meal.food_items.map(i => ({ ...asNewEntry(i, today), source: 'plan' as const })));
                                                     // bump use count
                                                     const { supabase: sb } = await import('@/lib/supabase');
                                                     await sb.from('saved_meals').update({ use_count: (meal.use_count || 0) + 1 }).eq('id', meal.id);

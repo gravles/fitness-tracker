@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { getDailyLog, upsertDailyLog, getWorkouts, addWorkout, Workout } from '@/lib/api';
 import { checkAndAwardBadges } from '@/lib/badges';
 import { MovementSection } from '@/components/daily-log/MovementSection';
+import { LoadError } from '@/components/ui';
 import { WorkoutChatModal } from '@/components/WorkoutChatModal';
 
 /**
@@ -19,24 +20,26 @@ export function TodayActivitySection() {
   const [workouts, setWorkouts] = useState<Workout[]>([]);
   const [showChat, setShowChat] = useState(false);
   const [addingWorkout, setAddingWorkout] = useState(false);
-  const [loaded, setLoaded] = useState(false);
+  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
 
   const load = useCallback(async () => {
     try {
       const [log, todayWorkouts] = await Promise.all([
-        getDailyLog(dateStr).catch(() => null),
-        getWorkouts(dateStr).catch(() => []),
+        getDailyLog(dateStr),
+        getWorkouts(dateStr),
       ]);
       setMovementCompleted(log?.movement_completed ?? null);
       setWorkouts(todayWorkouts);
+      setStatus('ready');
     } catch (e) {
+      // Saving from an empty list would overwrite the real totals, so offer a retry instead
       console.error('Failed to load today activity', e);
-    } finally {
-      setLoaded(true);
+      setStatus('error');
     }
   }, [dateStr]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- state updates land after the awaits
     load();
   }, [load]);
 
@@ -54,7 +57,8 @@ export function TodayActivitySection() {
     }
   }
 
-  if (!loaded) return null;
+  if (status === 'loading') return null;
+  if (status === 'error') return <LoadError onRetry={load} />;
 
   return (
     <>
@@ -73,7 +77,10 @@ export function TodayActivitySection() {
             setMovementCompleted(true);
             persistMovement(true, total);
           } else {
-            upsertDailyLog({ date: dateStr, movement_duration: total }).catch(() => {});
+            upsertDailyLog({ date: dateStr, movement_duration: total }).catch(e => {
+              console.error(e);
+              toast.error("Couldn't update today's movement");
+            });
           }
         }}
         dateStr={dateStr}

@@ -3,102 +3,69 @@
 import { Brain, Moon, Zap, Activity, AlertCircle } from 'lucide-react';
 import { useLanguage } from '@/components/LanguageProvider';
 
+export interface Subjective {
+    /** null = not answered; never saved as a real rating */
+    sleep: number | null;
+    energy: number | null;
+    motivation: number | null;
+    stress: number | null;
+    note: string;
+}
+
 interface SubjectiveSectionProps {
-    subjective: {
-        sleep: number;
-        energy: number;
-        motivation: number;
-        stress: number;
-        note: string;
-    };
-    setSubjective: (val: any) => void;
+    subjective: Subjective;
+    setSubjective: (val: Subjective) => void;
 }
 
 export function SubjectiveSection({ subjective, setSubjective }: SubjectiveSectionProps) {
     const { t } = useLanguage();
-
     const metrics = [
-        {
-            label: t.subjective.metrics.sleep,
-            icon: <Moon className="w-4 h-4" />,
-            key: 'sleep',
-            emojis: ['😴', '😐', '🙂', '😊', '🌟'],
-        },
-        {
-            label: t.subjective.metrics.energy,
-            icon: <Zap className="w-4 h-4" />,
-            key: 'energy',
-            emojis: ['🔋', '😑', '🙂', '😃', '⚡'],
-        },
-        {
-            label: t.subjective.metrics.motivation,
-            icon: <Activity className="w-4 h-4" />,
-            key: 'motivation',
-            emojis: ['😩', '😕', '🙂', '💪', '🔥'],
-        },
-        {
-            label: t.subjective.metrics.stress,
-            icon: <AlertCircle className="w-4 h-4" />,
-            key: 'stress',
-            emojis: ['😌', '🙂', '😐', '😟', '😤'],
-        },
-    ];
-
-    function getEmoji(metric: typeof metrics[0], value: number) {
-        return metric.emojis[value - 1] || '😐';
-    }
+        { key: 'sleep', label: t.subjective.metrics.sleep, icon: Moon },
+        { key: 'energy', label: t.subjective.metrics.energy, icon: Zap },
+        { key: 'motivation', label: t.subjective.metrics.motivation, icon: Activity },
+        { key: 'stress', label: t.subjective.metrics.stress, icon: AlertCircle },
+    ] as const;
 
     return (
-        <section className="bg-[var(--color-surface-elevated)] p-6 rounded-2xl border border-[var(--color-border-light)] shadow-sm">
-            <h3 className="text-lg font-bold mb-5 flex items-center gap-2 text-[var(--color-text)]">
-                <Brain className="w-5 h-5" style={{ color: 'var(--color-primary)' }} /> {t.subjective.title}
+        <section>
+            <h3 className="text-base font-bold mb-4 flex items-center gap-2 text-[var(--color-text)]">
+                <Brain className="w-5 h-5" style={{ color: 'var(--color-primary)' }} aria-hidden="true" /> {t.subjective.title}
             </h3>
-
-            <div className="space-y-6">
-                {metrics.map((metric) => {
-                    const value = (subjective as any)[metric.key];
-                    return (
-                        <div key={metric.key}>
-                            <div className="flex justify-between mb-2">
-                                <label className="text-sm font-medium text-[var(--color-text-muted)] flex items-center gap-2">
-                                    {metric.icon} {metric.label}
-                                </label>
-                                <span className="font-bold text-[var(--color-text)] flex items-center gap-1">
-                                    <span className="text-lg">{getEmoji(metric, value)}</span>
-                                    <span className="text-sm text-[var(--color-text-muted)]">{value}/5</span>
-                                </span>
-                            </div>
-                            <input
-                                type="range"
-                                min="1" max="5" step="1"
-                                value={value}
-                                onChange={(e) => setSubjective({ ...subjective, [metric.key]: parseInt(e.target.value) })}
-                                className="w-full h-2 bg-[var(--color-bg-muted)] rounded-lg appearance-none cursor-pointer"
-                                style={{ accentColor: 'var(--color-primary)' }}
-                            />
-                            <div className="flex justify-between text-sm mt-2 px-1">
-                                {metric.emojis.map((emoji, idx) => (
-                                    <span
-                                        key={idx}
-                                        className={`transition-all duration-150 ${value === idx + 1 ? 'scale-125' : 'opacity-40'}`}
+            <div className="space-y-5">
+                {metrics.map(({ key, label, icon: Icon }) => (
+                    <div key={key} role="group" aria-label={label}>
+                        <p className="text-sm font-medium text-[var(--color-text-secondary)] flex items-center gap-2 mb-2">
+                            <Icon className="w-4 h-4" aria-hidden="true" /> {label}
+                        </p>
+                        <div className="flex gap-2">
+                            {[1, 2, 3, 4, 5].map(n => {
+                                const on = subjective[key] === n;
+                                return (
+                                    <button
+                                        key={n}
+                                        type="button"
+                                        aria-pressed={on}
+                                        onClick={() => setSubjective({ ...subjective, [key]: on ? null : n })}
+                                        className="flex-1 tap-target rounded-xl text-sm font-bold tabular-nums border focus-ring"
+                                        style={on
+                                            ? { background: 'var(--color-primary-strong)', color: '#fff', borderColor: 'transparent' }
+                                            : { background: 'var(--color-bg-subtle)', color: 'var(--color-text-secondary)', borderColor: 'var(--color-border)' }}
                                     >
-                                        {emoji}
-                                    </span>
-                                ))}
-                            </div>
+                                        {n}
+                                    </button>
+                                );
+                            })}
                         </div>
-                    );
-                })}
-
+                    </div>
+                ))}
                 <div>
-                    <label className="text-sm font-medium text-[var(--color-text-muted)] mb-2 block">{t.subjective.dailyNotes}</label>
+                    <label htmlFor="daily-note" className="text-sm font-medium text-[var(--color-text-secondary)] mb-2 block">{t.subjective.dailyNotes}</label>
                     <textarea
+                        id="daily-note"
                         value={subjective.note}
-                        onChange={(e) => setSubjective({ ...subjective, note: e.target.value })}
+                        onChange={e => setSubjective({ ...subjective, note: e.target.value })}
                         placeholder={t.subjective.notesPlaceholder}
-                        className="w-full p-3 bg-[var(--color-bg-subtle)] text-[var(--color-text)] rounded-xl border border-[var(--color-border-light)] outline-none h-24 resize-none placeholder:text-[var(--color-text-muted)]"
-                        onFocus={e => { e.target.style.borderColor = 'var(--color-primary)'; }}
-                        onBlur={e => { e.target.style.borderColor = ''; }}
+                        className="w-full p-3 bg-[var(--color-bg-subtle)] text-[var(--color-text)] rounded-xl border border-[var(--color-border)] h-24 resize-none placeholder:text-[var(--color-text-muted)] focus-ring"
                     />
                 </div>
             </div>

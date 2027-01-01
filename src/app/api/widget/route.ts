@@ -1,3 +1,4 @@
+import { hasFood } from '@/lib/nutrition-status';
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { format } from 'date-fns';
@@ -52,7 +53,7 @@ export async function GET(request: NextRequest) {
                     date: todayStr,
                     data: {
                         moved: log?.movement_completed || false,
-                        nutrition: log?.nutrition_logged || false,
+                        nutrition: hasFood(log),
                         workoutMinutes,
                         workoutCount: workouts?.length || 0,
                         sleep: log?.sleep_hours || null,
@@ -124,7 +125,7 @@ export async function GET(request: NextRequest) {
                 // Quick summary for lock screen widget
                 const { data: log } = await supabase
                     .from('daily_logs')
-                    .select('movement_completed, nutrition_logged')
+                    .select('movement_completed, calories, protein_grams')
                     .eq('user_id', userId)
                     .eq('date', todayStr)
                     .single();
@@ -137,7 +138,7 @@ export async function GET(request: NextRequest) {
 
                 const completedTasks = [
                     log?.movement_completed,
-                    log?.nutrition_logged,
+                    hasFood(log),
                     (workouts?.length || 0) > 0,
                 ].filter(Boolean).length;
 

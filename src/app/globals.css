@@ -23,6 +23,8 @@
   --color-primary-light: #4d89e2;
   --color-primary-dark:  #1f5ab4;
   --color-primary-muted: rgba(42, 111, 214, 0.10);
+  /* Blue that carries white text at ≥4.5:1 in both themes */
+  --color-primary-strong: #2a6fd6;
 
   /* Accent = gold */
   --color-accent:       #e0b35a;
@@ -32,6 +34,7 @@
   --color-success: #16a34a;
   --color-warning: #d97706;
   --color-danger:  #dc2626;
+  --color-danger-text: #c01f1f;
 
   /* Charts — one hue per data series, tuned per mode */
   --chart-1: #2a6fd6;
@@ -93,6 +96,9 @@
  * so no @media duplicate of this block is needed.
  */
 html.dark {
+  /* Native date/time pickers, scrollbars and autofill follow the theme */
+  color-scheme: dark;
+  --color-danger-text: #f87171;
   --color-primary:       #5b9cf6;
   --color-primary-light: #7eb2f8;
   --color-primary-dark:  #3f82e8;
@@ -134,6 +140,7 @@ html.dark {
 
 /* Force light — overrides OS dark preference */
 html.light {
+  color-scheme: light;
   --color-primary:       #2a6fd6;
   --color-primary-light: #4d89e2;
   --color-primary-dark:  #1f5ab4;
@@ -324,6 +331,16 @@ input,
 select,
 textarea {
   font-size: 16px !important;
+}
+
+/* The workout stepper numbers: large, and exempt from the 16px input rule above */
+input.session-value {
+  font-size: 2rem !important;
+  line-height: 1.1;
+}
+
+.pt-safe-bar {
+  padding-top: max(env(safe-area-inset-top), 12px);
 }
 
 .pb-safe {

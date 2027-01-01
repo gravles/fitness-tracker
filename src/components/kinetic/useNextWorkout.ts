@@ -1,17 +1,29 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { isToday } from 'date-fns';
 import { useRouter } from 'next/navigation';
 import { getUpcomingWorkouts, ScheduledWorkout } from '@/lib/schedule-api';
+import { loadActiveSession, subscribeActiveSession } from '@/lib/workout-session';
 import { haptics } from '@/lib/haptics';
 
-/**
- * Next scheduled workout + the start/navigate action, shared between the
- * Kinetic "Up next" card and any other entry point.
- */
+/** The workout in progress on this phone, if any. */
+export function useActiveSession() {
+  return useSyncExternalStore(subscribeActiveSession, loadActiveSession, () => null);
+}
+
+/** Link that starts a scheduled workout (or its short version). */
+export function sessionHref(workout: Pick<ScheduledWorkout, 'id' | 'template_id'>, short = false): string {
+  const query = new URLSearchParams({ schedule: workout.id });
+  if (workout.template_id) query.set('template', workout.template_id);
+  if (short) query.set('short', '1');
+  return `/workout/active/new?${query}`;
+}
+
+/** What to train next: the running session first, otherwise the next scheduled workout. */
 export function useNextWorkout() {
   const router = useRouter();
+  const session = useActiveSession();
   const [workout, setWorkout] = useState<ScheduledWorkout | null>(null);
 
   useEffect(() => {
@@ -20,19 +32,21 @@ export function useNextWorkout() {
       .catch(err => console.error('Error loading next workout:', err));
   }, []);
 
-  /** Today's workout starts a session; anything else lands on the schedule. */
-  function start() {
+  const isForToday = !!workout && isToday(new Date(workout.scheduled_date + 'T00:00:00'));
+  const hasShort = !!workout?.template?.fallback_exercises?.length && !workout.use_fallback;
+
+  function go(href: string) {
     haptics.tap();
-    if (workout && isToday(new Date(workout.scheduled_date + 'T00:00:00'))) {
-      router.push(
-        workout.template_id
-          ? `/workout/active/new?template=${workout.template_id}&schedule=${workout.id}`
-          : `/workout/active/new?schedule=${workout.id}`
-      );
-    } else {
-      router.push('/schedule');
-    }
+    router.push(href);
   }
 
-  return { workout, start };
+  return {
+    session,
+    workout,
+    isForToday,
+    hasShort,
+    resume: () => go('/workout/active/new'),
+    start: (short = false) => go(workout ? sessionHref(workout, short) : '/workout/active/new'),
+    openSchedule: () => go('/schedule'),
+  };
 }

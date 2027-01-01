@@ -14,6 +14,8 @@ export interface ScheduledWorkout {
     reminder_sent: boolean;
     remind_minutes: number | null;
     duration_minutes: number;
+    /** The coach swapped this entry to the short version */
+    use_fallback?: boolean | null;
     created_at: string;
     updated_at: string;
     // Joined data
@@ -21,6 +23,8 @@ export interface ScheduledWorkout {
         id: string;
         name: string;
         exercises: any[];
+        /** Shortened version for low-time days */
+        fallback_exercises?: any[] | null;
     };
 }
 
@@ -35,7 +39,7 @@ export async function getScheduledWorkouts(startDate: string, endDate: string): 
         .from('scheduled_workouts')
         .select(`
             *,
-            template:workout_templates(id, name, exercises)
+            template:workout_templates(id, name, exercises, fallback_exercises)
         `)
         .eq('user_id', session.user.id)
         .gte('scheduled_date', startDate)
@@ -60,7 +64,7 @@ export async function getUpcomingWorkouts(limit = 5): Promise<ScheduledWorkout[]
         .from('scheduled_workouts')
         .select(`
             *,
-            template:workout_templates(id, name, exercises)
+            template:workout_templates(id, name, exercises, fallback_exercises)
         `)
         .eq('user_id', session.user.id)
         .gte('scheduled_date', today)

@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { format, subDays } from 'date-fns';
 import { DailyLog } from '@/lib/api';
+import { hasFood } from '@/lib/nutrition-status';
 
 interface Props {
   /** Daily logs covering (at least) the trailing 7 days */
@@ -13,7 +14,7 @@ type DayStatus = 'done' | 'partial' | 'none';
 
 function statusFor(log: DailyLog | undefined): DayStatus {
   if (!log) return 'none';
-  const nutrition = !!(log.nutrition_logged || (log.calories ?? 0) > 0);
+  const nutrition = hasFood(log);
   const movement = !!log.movement_completed;
   const wellness = !!(log.sleep_quality || log.energy_level);
   if (nutrition && movement) return 'done';

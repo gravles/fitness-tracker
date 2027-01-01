@@ -1,12 +1,13 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import { Plus, Minus } from 'lucide-react';
 import { toast } from 'sonner';
 import { useLanguage } from '@/components/LanguageProvider';
 import { DailyLog, upsertDailyLog } from '@/lib/api';
 import { checkAndAwardBadges } from '@/lib/badges';
 import { haptics } from '@/lib/haptics';
+import { isFoodDayComplete } from '@/lib/nutrition-status';
 
 interface Props {
   dateStr: string;
@@ -25,39 +26,62 @@ export function DayDetailsCard({ dateStr, log, onSaved }: Props) {
   const [drinks, setDrinks] = useState(0);
   const [windowStart, setWindowStart] = useState('');
   const [windowEnd, setWindowEnd] = useState('');
+  // Edits not yet on the server. Quick taps on different controls merge into one save.
+  const pending = useRef<{ date: string; patch: Partial<DailyLog> } | null>(null);
+  const [editingDate, setEditingDate] = useState<string | null>(null);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  // True while a local edit hasn't reached the server yet — blocks re-hydration
-  // from clobbering taps that are still debouncing
-  const dirtyRef = useRef(false);
+  const onSavedRef = useRef(onSaved);
+  useEffect(() => { onSavedRef.current = onSaved; });
+  const flushRef = useRef<() => void>(() => {});
 
-  // Re-sync from the loaded log whenever it changes (day switch, voice-logged
-  // drinks, morning check-in, another device) — unless a local edit is pending.
+  const flush = useCallback(async () => {
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = null;
+    const edit = pending.current;
+    if (!edit) return;
+    try {
+      await upsertDailyLog({ date: edit.date, ...edit.patch });
+      // Keep anything tapped while this save was in flight
+      if (pending.current === edit) {
+        pending.current = null;
+        setEditingDate(null);
+      }
+      await onSavedRef.current();
+      checkAndAwardBadges();
+    } catch (e) {
+      console.error(e);
+      toast.error("Couldn't save the day details", { action: { label: 'Retry', onClick: () => flushRef.current() } });
+    }
+  }, []);
+  useEffect(() => { flushRef.current = flush; }, [flush]);
+
+  // Leaving the screen, the day or the app must not lose the last tap
+  useEffect(() => () => { flush(); }, [dateStr, flush]);
+  useEffect(() => {
+    const onHide = () => { if (document.visibilityState === 'hidden') flush(); };
+    document.addEventListener('visibilitychange', onHide);
+    return () => document.removeEventListener('visibilitychange', onHide);
+  }, [flush]);
+
+  // Re-sync whenever a fresh log arrives (day switch, voice-logged drinks,
+  // another device), unless this day has an edit still on its way.
   // State is adjusted during render (the React-sanctioned pattern), not in an effect.
-  const [syncedLog, setSyncedLog] = useState<DailyLog | null | undefined>(undefined);
-  if (syncedLog !== log && !dirtyRef.current) {
-    setSyncedLog(log);
-    setLogged(!!log?.nutrition_logged);
+  const [synced, setSynced] = useState<{ log: DailyLog | null; date: string } | null>(null);
+  const editing = editingDate === dateStr;
+  if ((synced?.log !== log || synced?.date !== dateStr) && !editing) {
+    setSynced({ log, date: dateStr });
+    setLogged(isFoodDayComplete(log));
     setDrinks(log?.alcohol_drinks ?? 0);
     setWindowStart(log?.eating_window_start ?? '');
     setWindowEnd(log?.eating_window_end ?? '');
   }
 
   function queueSave(patch: Partial<DailyLog>) {
-    dirtyRef.current = true;
+    const earlier = pending.current?.date === dateStr ? pending.current.patch : {};
+    pending.current = { date: dateStr, patch: { ...earlier, ...patch } };
+    setEditingDate(dateStr);
     if (saveTimer.current) clearTimeout(saveTimer.current);
-    saveTimer.current = setTimeout(async () => {
-      try {
-        await upsertDailyLog({ date: dateStr, ...patch });
-        dirtyRef.current = false;
-        await onSaved();
-        checkAndAwardBadges();
-      } catch (e) {
-        console.error(e);
-        toast.error('Failed to save');
-        // Server truth wins after a failure — next reload re-syncs the card
-        dirtyRef.current = false;
-      }
-    }, 700);
+    saveTimer.current = setTimeout(flush, 700);
   }
 
   return (

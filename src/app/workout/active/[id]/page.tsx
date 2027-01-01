@@ -1,1071 +1,517 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
-import { useRouter, useSearchParams, useParams } from 'next/navigation';
-import { Loader2, Plus, Check, Clock, Play, Pause, Trash2, History, X, Dumbbell, Activity, Wind } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import { Check, ChevronDown, CloudOff, History, Link2, Loader2, Pause, Play, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
-import { format } from 'date-fns';
-import { getTemplates, getWorkoutDetails, createWorkoutExercise, logSet, upsertWorkoutSet, deleteWorkoutExercises, getLastSetsForExercise, WorkoutTemplate } from '@/lib/workout-api';
-import { useTemplate as useTemplateAction, WorkoutTemplate as FeaturesTemplate } from '@/lib/features';
-import { upsertDailyLog, addWorkout, updateWorkout, deleteWorkout } from '@/lib/api';
-import {
-    getProgramSession, completeProgramSession, saveExercise1RM,
-    getAll1RMs, epley1RM, pctToWeight, ProgramSession,
-} from '@/lib/program-api';
-import { markWorkoutCompleted } from '@/lib/schedule-api';
-import { WorkoutSpotter } from '@/components/WorkoutSpotter';
-import { RestTimer } from '@/components/RestTimer';
-import { ExercisePicker } from '@/components/ExercisePicker';
+import { haptics } from '@/lib/haptics';
+import { deleteWorkout, isOfflineError, syncMovement } from '@/lib/api';
+import { checkAndAwardBadges } from '@/lib/badges';
+import { getWorkoutDetails } from '@/lib/workout-api';
+import { pctToWeight } from '@/lib/program-api';
 import { ExerciseHistoryModal } from '@/components/ExerciseHistoryModal';
-import { Modal } from '@/components/ui';
-import { SetPills } from '@/components/kinetic/workout/SetPills';
-import { useFabAction } from '@/components/kinetic/FabContext';
+import { ExercisePicker } from '@/components/ExercisePicker';
+import { RestBar } from '@/components/session/RestBar';
+import { SessionSummary } from '@/components/session/SessionSummary';
+import { Stepper } from '@/components/session/Stepper';
+import { WorkoutSpotter } from '@/components/WorkoutSpotter';
+import { Button, LoadError, Modal } from '@/components/ui';
+import {
+    addExercise, addSet, completeSet, describeSet, elapsedMs, findPairs, loadActiveSession, newSession, patchSet,
+    planToExercises, progress, removeExercise, removeSet, resolveSet, storeActiveSession, togglePause, toPayload,
+    type LastPerformance, type WorkoutSession,
+} from '@/lib/workout-session';
+import {
+    getAll1RMs, getBodyWeightLb, getLastPerformances, getProgramSession, loadPlan, saveFinishedSession, syncSession,
+} from '@/lib/workout-session-api';
 
-const DRAFT_KEY = 'workout_active_draft';
+type Sheet = 'finish' | 'discard' | 'picker' | null;
+type SaveState = 'idle' | 'saving' | 'saved' | 'phone';
 
-interface ActiveSet {
-    id?: string;
-    weight: string;
-    reps: string;
-    completed: boolean;
+interface Request { workoutId: string; templateId: string | null; scheduleId: string | null; programSessionId: string | null; short: boolean }
+
+/** Is the stored session the one this link asks for? A bare link always means "resume". */
+function isSameWorkout(s: WorkoutSession, r: Request): boolean {
+    if (r.scheduleId) return s.scheduleId === r.scheduleId;
+    if (r.programSessionId) return s.programSessionId === r.programSessionId;
+    if (r.templateId) return s.templateId === r.templateId;
+    return true;
 }
 
-interface ActiveExercise {
-    id?: string;
-    name: string;
-    sets: ActiveSet[];
+async function startSession(r: Request): Promise<WorkoutSession> {
+    if (r.workoutId !== 'new') {
+        const w = await getWorkoutDetails(r.workoutId);
+        return newSession({
+            id: w.id,
+            title: w.activity_type,
+            date: w.date,
+            editing: { minutes: w.duration ?? 0 },
+            exercises: (w.exercises ?? []).map((e: { id: string; exercise_name: string; sets?: { id: string; weight: number | null; reps: number | null; completed: boolean }[] }) => ({
+                id: e.id,
+                name: e.exercise_name,
+                target: null,
+                sets: (e.sets ?? []).map(s => ({ id: s.id, weight: String(s.weight ?? ''), reps: String(s.reps ?? ''), completed: s.completed })),
+            })),
+        });
+    }
+    if (r.programSessionId) {
+        const plan = await getProgramSession(r.programSessionId);
+        if (!plan) throw new Error('That program session no longer exists');
+        const maxes = await getAll1RMs();
+        const exercises = planToExercises((plan.exercises || []).map((e, order) => 'duration_min' in e
+            ? { name: e.name, sets: 1, reps: `${e.duration_min} min`, notes: e.zone ? `Zone ${e.zone}` : null, order }
+            : { name: e.name, sets: e.sets, reps: e.reps, order }));
+        plan.exercises.forEach((e, i) => {
+            const max = 'load_pct' in e && e.load_pct ? maxes[e.name] : null;
+            if (max && 'load_pct' in e) exercises[i].sets.forEach(s => { s.weight = String(pctToWeight(max, e.load_pct as number)); });
+        });
+        return newSession({ title: `Wk ${plan.week_number} · ${plan.day_label}`, programSessionId: r.programSessionId, exercises });
+    }
+    const plan = r.templateId || r.scheduleId ? await loadPlan(r) : null;
+    const short = !!plan && (r.short || plan.useShort) && plan.shortExercises.length > 0;
+    return newSession({
+        title: plan?.title ?? 'Workout',
+        templateId: r.templateId,
+        scheduleId: r.scheduleId,
+        shortVersion: short,
+        exercises: plan ? planToExercises(short ? plan.shortExercises : plan.exercises) : [],
+    });
+}
+
+function clock(ms: number): string {
+    const s = Math.floor(ms / 1000);
+    const h = Math.floor(s / 3600);
+    const rest = `${String(Math.floor(s / 60) % 60).padStart(h ? 2 : 1, '0')}:${String(s % 60).padStart(2, '0')}`;
+    return h ? `${h}:${rest}` : rest;
 }
 
 export default function ActiveWorkoutPage() {
     const router = useRouter();
-    const params = useParams();
-    const searchParams = useSearchParams();
-    const templateId       = searchParams.get('template');
-    const programSessionId = searchParams.get('programSession');
-    const scheduleId       = searchParams.get('schedule');
+    const params = useParams<{ id: string }>();
+    const search = useSearchParams();
+    const request = useMemo<Request>(() => ({
+        workoutId: params.id,
+        templateId: search.get('template'),
+        scheduleId: search.get('schedule'),
+        programSessionId: search.get('programSession'),
+        short: search.get('short') === '1',
+    }), [params.id, search]);
 
-    const [loading, setLoading]             = useState(true);
-    const [activeProgramSession, setActiveProgramSession] = useState<ProgramSession | null>(null);
-    const [elapsedSeconds, setElapsedSeconds] = useState(0);
-    const [isPaused, setIsPaused] = useState(false);
-    const [title, setTitle] = useState('New Workout');
-    const [exercises, setExercises] = useState<ActiveExercise[]>([]);
-    const [showExercisePicker, setShowExercisePicker] = useState(false);
-    const [historyExercise, setHistoryExercise] = useState<string | null>(null);
-    const [lastSets, setLastSets] = useState<Record<string, { date: string; sets: any[] } | null>>({});
-    const [confirmModal, setConfirmModal] = useState<{ message: string; onConfirm: () => void } | null>(null);
-    const prevOneRMsRef = useRef<Record<string, number>>({});
+    const [session, setSession] = useState<WorkoutSession | null>(null);
+    const [conflict, setConflict] = useState<WorkoutSession | null>(null);
+    const [loadFailed, setLoadFailed] = useState(false);
+    const [last, setLast] = useState<Record<string, LastPerformance | null>>({});
+    const [bodyWeight, setBodyWeight] = useState<number | null>(null);
+    const [picked, setPicked] = useState<number | null>(null); // a set chosen by hand
+    const [sheet, setSheet] = useState<Sheet>(null);
+    const [historyFor, setHistoryFor] = useState<string | null>(null);
+    const [saveState, setSaveState] = useState<SaveState>('idle');
+    const [finishing, setFinishing] = useState(false);
+    const [summary, setSummary] = useState<{ session: WorkoutSession; queued: boolean; at: number } | null>(null);
+    const [now, setNow] = useState(() => Date.now());
 
-    // Kinetic session UI: rest auto-start signal + expanded queue cards
-    const [restSignal, setRestSignal] = useState(0);
-    const [expanded, setExpanded] = useState<Record<number, boolean>>({});
-    const { setFabAction } = useFabAction();
-
-    // ── Autosave state ────────────────────────────────────────────────────────
-    // liveWorkoutId: null = not yet created in DB; uuid = workout record exists
-    const [liveWorkoutId, setLiveWorkoutId] = useState<string | null>(
-        params.id !== 'new' ? params.id as string : null
-    );
-    const savedExerciseIdsRef = useRef<Record<number, string>>({}); // exIndex → DB exercise id
-    const savedSetIdsRef      = useRef<Record<string, string>>({}); // `${exIdx}-${setIdx}` → DB set id
-    const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
-    const saveStatusTimerRef  = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-    // ── Timer ─────────────────────────────────────────────────────────────────
-    useEffect(() => {
-        const interval = setInterval(() => {
-            if (!isPaused) setElapsedSeconds(s => s + 1);
-        }, 1000);
-        return () => clearInterval(interval);
-    }, [isPaused]);
-
-    // ── Last sets for exercise history hints ──────────────────────────────────
-    useEffect(() => {
-        if (loading) return;
-        for (const ex of exercises) {
-            if (ex.name && !(ex.name in lastSets)) {
-                getLastSetsForExercise(ex.name)
-                    .then(data => setLastSets(prev => ({ ...prev, [ex.name]: data })))
-                    .catch(() => setLastSets(prev => ({ ...prev, [ex.name]: null })));
-            }
-        }
-    }, [exercises, loading]);
-
-    // ── Persist draft to localStorage (new workouts only) ────────────────────
-    useEffect(() => {
-        if (loading) return;
-        if (params.id !== 'new') return; // editing sessions always reload from DB
-        localStorage.setItem(DRAFT_KEY, JSON.stringify({
-            workoutId: 'new',
-            liveWorkoutId,          // store so crash-resume can reload from DB
-            title,
-            exercises,
-            elapsedSeconds,
-            savedAt: Date.now()
-        }));
-    }, [exercises, title, elapsedSeconds, loading, liveWorkoutId, params.id]);
-
-    // ── Init ──────────────────────────────────────────────────────────────────
-    useEffect(() => {
-        async function init() {
-            setLoading(true);
-
-            // Reset refs on each init (important for navigation)
-            savedExerciseIdsRef.current = {};
-            savedSetIdsRef.current      = {};
-
-            try {
-                // ── 1. Program session ────────────────────────────────────────
-                if (programSessionId) {
-                    const sess = await getProgramSession(programSessionId);
-                    if (sess) {
-                        setActiveProgramSession(sess);
-                        setTitle(`Wk ${sess.week_number} · ${sess.day_label}`);
-
-                        const oneRMs = await getAll1RMs();
-                        prevOneRMsRef.current = oneRMs;
-
-                        const exs: ActiveExercise[] = (sess.exercises || []).map((ex: any) => {
-                            if ('duration_min' in ex) {
-                                const label = ex.zone ? `${ex.duration_min} min · Zone ${ex.zone}` : `${ex.duration_min} min`;
-                                return { name: ex.name, sets: [{ weight: '', reps: label, completed: false }] };
-                            }
-                            const oneRM = oneRMs[ex.name];
-                            const targetWeight = oneRM && ex.load_pct
-                                ? pctToWeight(oneRM, ex.load_pct).toString()
-                                : '';
-                            return {
-                                name: ex.name,
-                                sets: Array(ex.sets || 3).fill(0).map(() => ({
-                                    weight: targetWeight,
-                                    reps: ex.reps || '10',
-                                    completed: false,
-                                })),
-                            };
-                        });
-                        setExercises(exs);
-                    }
-                    setLoading(false);
-                    return;
-                }
-
-                // ── 2. Editing an existing workout (always load from DB) ──────
-                if (params.id !== 'new') {
-                    const workout = await getWorkoutDetails(params.id as string);
-                    if (workout) {
-                        setTitle(workout.activity_type);
-                        setElapsedSeconds(workout.duration * 60);
-                        setIsPaused(true);
-                        if (workout.exercises) {
-                            setExercises(
-                                workout.exercises.map((e: any, idx: number) => {
-                                    savedExerciseIdsRef.current[idx] = e.id;
-                                    return {
-                                        id: e.id,
-                                        name: e.exercise_name,
-                                        sets: (e.sets ?? []).map((s: any, si: number) => {
-                                            savedSetIdsRef.current[`${idx}-${si}`] = s.id;
-                                            return {
-                                                id:        s.id,
-                                                weight:    s.weight?.toString() ?? '',
-                                                reps:      s.reps?.toString()   ?? '',
-                                                completed: s.completed,
-                                            };
-                                        }),
-                                    };
-                                })
-                            );
-                        }
-                    }
-                    setLoading(false);
-                    return;
-                }
-
-                // ── 3. New workout — check draft (only when no template) ──────
-                if (!templateId) {
-                    try {
-                        const raw = localStorage.getItem(DRAFT_KEY);
-                        if (raw) {
-                            const draft = JSON.parse(raw);
-                            const isRecent = Date.now() - draft.savedAt < 24 * 60 * 60 * 1000;
-                            if (isRecent && draft.workoutId === 'new') {
-                                if (draft.liveWorkoutId) {
-                                    // Workout was autosaved to DB — load fresh from DB
-                                    const workout = await getWorkoutDetails(draft.liveWorkoutId);
-                                    if (workout) {
-                                        setLiveWorkoutId(draft.liveWorkoutId);
-                                        setTitle(workout.activity_type);
-                                        setElapsedSeconds(draft.elapsedSeconds ?? 0);
-                                        if (workout.exercises) {
-                                            setExercises(
-                                                workout.exercises.map((e: any, idx: number) => {
-                                                    savedExerciseIdsRef.current[idx] = e.id;
-                                                    return {
-                                                        id: e.id,
-                                                        name: e.exercise_name,
-                                                        sets: (e.sets ?? []).map((s: any, si: number) => {
-                                                            savedSetIdsRef.current[`${idx}-${si}`] = s.id;
-                                                            return {
-                                                                id:        s.id,
-                                                                weight:    s.weight?.toString() ?? '',
-                                                                reps:      s.reps?.toString()   ?? '',
-                                                                completed: s.completed,
-                                                            };
-                                                        }),
-                                                    };
-                                                })
-                                            );
-                                        }
-                                        setLoading(false);
-                                        return;
-                                    }
-                                } else {
-                                    // Pure localStorage draft (no DB record yet)
-                                    setTitle(draft.title);
-                                    setExercises(draft.exercises);
-                                    setElapsedSeconds(draft.elapsedSeconds);
-                                    setLoading(false);
-                                    return;
-                                }
-                            }
-                        }
-                    } catch { /* ignore malformed draft */ }
-                }
-
-                // ── 4. Template-based init ────────────────────────────────────
-                if (templateId) {
-                    try {
-                        const template = await useTemplateAction(templateId);
-                        if (template) {
-                            setTitle(template.name);
-                            setExercises(template.exercises?.map(e => ({
-                                name: e.name,
-                                sets: Array(e.sets).fill(0).map(() => ({
-                                    weight: '', reps: e.reps, completed: false
-                                }))
-                            })) || []);
-                        }
-                    } catch {
-                        const templates = await getTemplates();
-                        const template = templates.find((t: WorkoutTemplate) => t.id === templateId);
-                        if (template) {
-                            setTitle(template.name);
-                            setExercises(template.exercises?.map((e: any) => ({
-                                name: e.name || e.exercise_name,
-                                sets: Array(e.sets || e.target_sets || 3).fill(0).map(() => ({
-                                    weight: '', reps: e.reps || e.target_reps || '10', completed: false
-                                }))
-                            })) || []);
-                        }
-                    }
-                }
-                // else: start empty new workout
-            } catch (e) {
-                console.error('Failed to load workout', e);
-            } finally {
-                setLoading(false);
-            }
-        }
-        init();
-    }, [templateId, programSessionId, params.id]);
-
-    const formatTime = (secs: number) => {
-        const mins = Math.floor(secs / 60);
-        const s = secs % 60;
-        return `${mins}:${s.toString().padStart(2, '0')}`;
-    };
-
-    // ── Autosave a single set to the DB ───────────────────────────────────────
-    const autosaveSet = async (exIndex: number, setIndex: number, snapshot: ActiveExercise[]) => {
-        const set = snapshot[exIndex]?.sets[setIndex];
-        if (!set) return;
-
-        if (saveStatusTimerRef.current) clearTimeout(saveStatusTimerRef.current);
-        setSaveStatus('saving');
-
+    // ── Start or resume ──────────────────────────────────────────────────────
+    const begin = useCallback(async () => {
+        setLoadFailed(false);
         try {
-            let workoutId = liveWorkoutId;
-
-            // Lazy-create the workout record on the first completed set
-            if (!workoutId) {
-                const settings = await import('@/lib/api').then(m => m.getSettings());
-                const weightLbs = settings?.target_weight ?? 160;
-                const weightKg  = weightLbs * 0.453592;
-                const durationHrs = elapsedSeconds / 3600;
-                const caloriesBurned = Math.round(5.0 * weightKg * durationHrs);
-
-                const savedWorkout = await addWorkout({
-                    date:          format(new Date(), 'yyyy-MM-dd'),
-                    activity_type: title,
-                    duration:      Math.max(1, Math.floor(elapsedSeconds / 60)),
-                    intensity:     'Moderate',
-                    calories:      caloriesBurned,
-                    notes:         'In progress…',
-                });
-                if (!savedWorkout?.id) throw new Error('Failed to create workout record');
-                workoutId = savedWorkout.id;
-                setLiveWorkoutId(workoutId);
-            }
-
-            // Lazy-create the exercise row
-            let exerciseId = savedExerciseIdsRef.current[exIndex];
-            if (!exerciseId) {
-                const savedEx = await createWorkoutExercise(workoutId, snapshot[exIndex].name, exIndex);
-                exerciseId = savedEx.id;
-                savedExerciseIdsRef.current[exIndex] = exerciseId;
-            }
-
-            // Upsert the set row
-            const setKey      = `${exIndex}-${setIndex}`;
-            const existingId  = savedSetIdsRef.current[setKey];
-            const savedSet    = await upsertWorkoutSet(
-                exerciseId,
-                setIndex + 1,                       // set_number is 1-based
-                parseFloat(set.weight)  || 0,
-                parseFloat(set.reps)    || 0,
-                set.completed,
-                existingId
-            );
-            savedSetIdsRef.current[setKey] = savedSet.id;
-
-            setSaveStatus('saved');
-            saveStatusTimerRef.current = setTimeout(() => setSaveStatus('idle'), 2000);
-        } catch (err) {
-            console.error('Autosave error:', err);
-            setSaveStatus('error');
-            saveStatusTimerRef.current = setTimeout(() => setSaveStatus('idle'), 3000);
+            const fresh = await startSession(request);
+            setSession(fresh);
+            if (!fresh.editing) storeActiveSession(fresh);
+        } catch (e) {
+            console.error('Failed to open workout', e);
+            setLoadFailed(true);
         }
-    };
+    }, [request]);
 
-    const toggleSet = (exIndex: number, setIndex: number) => {
-        const copy = [...exercises];
-        copy[exIndex].sets[setIndex].completed = !copy[exIndex].sets[setIndex].completed;
-        setExercises(copy);
-        // Autosave on every toggle (completing or uncompleting)
-        autosaveSet(exIndex, setIndex, copy);
-    };
+    const opened = useRef(false);
+    useEffect(() => {
+        if (opened.current) return;
+        opened.current = true;
+        const stored = loadActiveSession();
+        // The running workout also shows up in today's list; opening it there resumes it
+        const active = request.workoutId === 'new' || stored?.id === request.workoutId ? stored : null;
+        if (active && isSameWorkout(active, request)) setSession(active);
+        else if (active && progress(active).done > 0) setConflict(active);
+        else begin();
+    }, [request, begin]);
 
-    // ── Kinetic "Log set" CTA — completes the current set, prefilling from the
-    //    last session's ghost values, and auto-starts the rest timer ────────────
-    const currentExIndex = exercises.findIndex(e => e.sets.some(s => !s.completed));
-    const currentSetIndex = currentExIndex >= 0
-        ? exercises[currentExIndex].sets.findIndex(s => !s.completed)
-        : -1;
+    // ── Clock: re-render each second and the moment the screen comes back ─────
+    const running = !!session && !session.editing && !summary;
+    useEffect(() => {
+        if (!running) return;
+        const tick = () => setNow(Date.now());
+        const timer = setInterval(tick, 1000);
+        document.addEventListener('visibilitychange', tick);
+        return () => { clearInterval(timer); document.removeEventListener('visibilitychange', tick); };
+    }, [running]);
 
-    const logCurrentSet = () => {
-        if (currentExIndex < 0 || currentSetIndex < 0) return;
-        const ex = exercises[currentExIndex];
-        const set = ex.sets[currentSetIndex];
-        const ghost = lastSets[ex.name]?.sets?.[currentSetIndex];
-        const copy = [...exercises];
-        copy[currentExIndex].sets[currentSetIndex] = {
-            ...set,
-            weight: set.weight || (ghost ? String(ghost.weight) : set.weight),
-            reps: set.reps || (ghost ? String(ghost.reps) : set.reps),
-            completed: true,
+    // Keep the screen on between sets
+    useEffect(() => {
+        if (!running || !('wakeLock' in navigator)) return;
+        let lock: WakeLockSentinel | null = null;
+        let closed = false;
+        const acquire = () => {
+            if (document.visibilityState !== 'visible') return;
+            navigator.wakeLock.request('screen').then(l => { if (closed) l.release(); else lock = l; }, () => {});
         };
-        setExercises(copy);
-        autosaveSet(currentExIndex, currentSetIndex, copy);
-        setRestSignal(s => s + 1);
-    };
+        acquire();
+        document.addEventListener('visibilitychange', acquire);
+        return () => { closed = true; document.removeEventListener('visibilitychange', acquire); lock?.release(); };
+    }, [running]);
 
-    // Context-aware FAB: while a session is active, the gold FAB logs the set
-    const logSetRef = useRef(logCurrentSet);
-    logSetRef.current = logCurrentSet;
+    // ── Last time's numbers ──────────────────────────────────────────────────
+    const names = session ? [...new Set(session.exercises.map(e => e.name))].join('\n') : '';
+    const sessionId = session?.id;
     useEffect(() => {
-        setFabAction({ label: 'Log set', onPress: () => logSetRef.current() });
-        return () => setFabAction(null);
-    }, [setFabAction]);
+        if (!names || !sessionId) return;
+        getLastPerformances(names.split('\n'), sessionId).then(setLast, e => console.error('No history available', e));
+    }, [names, sessionId]);
+    useEffect(() => { getBodyWeightLb().then(setBodyWeight, () => {}); }, []);
 
-    const updateSet = (exIndex: number, setIndex: number, field: 'weight' | 'reps', val: string) => {
-        const copy = [...exercises];
-        copy[exIndex].sets[setIndex] = { ...copy[exIndex].sets[setIndex], [field]: val };
-        setExercises(copy);
-    };
-
-    const deleteSet = (exIndex: number, setIndex: number) => {
-        const copy = exercises.map(e => ({ ...e, sets: [...e.sets] }));
-        copy[exIndex].sets.splice(setIndex, 1);
-        setExercises(copy);
-
-        // Re-index savedSetIdsRef for this exercise: drop the removed key,
-        // shift all later set indices down by one
-        const newSetIds: Record<string, string> = {};
-        Object.entries(savedSetIdsRef.current).forEach(([k, v]) => {
-            const [ei, si] = k.split('-').map(Number);
-            if (ei === exIndex) {
-                if (si < setIndex)  newSetIds[k] = v;           // before: keep as-is
-                // si === setIndex: removed — discard
-                if (si > setIndex)  newSetIds[`${ei}-${si - 1}`] = v; // after: shift down
-            } else {
-                newSetIds[k] = v; // different exercise: unchanged
+    // ── Saving: one request at a time, always the newest state ────────────────
+    const savingRef = useRef<Promise<void> | null>(null);
+    const waitingRef = useRef<WorkoutSession | null>(null);
+    const save = useCallback((next: WorkoutSession) => {
+        waitingRef.current = next;
+        if (savingRef.current) return;
+        setSaveState('saving');
+        savingRef.current = (async () => {
+          try {
+            while (waitingRef.current) {
+                const current = waitingRef.current;
+                waitingRef.current = null;
+                await syncSession(toPayload(current, { finished: false, bodyWeightLb: bodyWeight }));
             }
+            setSaveState('saved');
+          } catch (e) {
+            // Nothing is lost: the phone has it, and finishing sends everything again
+            if (!isOfflineError(e)) console.error('Set autosave failed', e);
+            setSaveState('phone');
+          } finally {
+            savingRef.current = null;
+          }
+        })();
+    }, [bodyWeight]);
+
+    /** Stop autosaving and wait for the request in flight, so it can't land after Finish or Discard. */
+    async function settleSaves() {
+        waitingRef.current = null;
+        await savingRef.current;
+    }
+
+    const update = useCallback((next: WorkoutSession, sync = false) => {
+        setSession(next);
+        if (next.editing) return; // corrections to past workouts save on Finish
+        storeActiveSession(next);
+        if (sync) save(next);
+    }, [save]);
+
+    const endRest = useCallback(() => {
+        setSession(s => {
+            if (!s?.restEndsAt) return s;
+            const next = { ...s, restEndsAt: null };
+            storeActiveSession(next);
+            return next;
         });
-        savedSetIdsRef.current = newSetIds;
-    };
+    }, []);
 
-    const deleteExercise = (index: number) => {
-        setConfirmModal({
-            message: 'Remove this exercise?',
-            onConfirm: () => {
-                const copy = [...exercises];
-                copy.splice(index, 1);
-                setExercises(copy);
-
-                // Re-index the saved exercise/set refs after removal
-                const newExIds: Record<number, string> = {};
-                const newSetIds: Record<string, string> = {};
-                Object.entries(savedExerciseIdsRef.current).forEach(([k, v]) => {
-                    const i = parseInt(k);
-                    if (i !== index) newExIds[i > index ? i - 1 : i] = v;
-                });
-                Object.entries(savedSetIdsRef.current).forEach(([k, v]) => {
-                    const [ei, si] = k.split('-').map(Number);
-                    if (ei !== index) {
-                        const newEi = ei > index ? ei - 1 : ei;
-                        newSetIds[`${newEi}-${si}`] = v;
-                    }
-                });
-                savedExerciseIdsRef.current = newExIds;
-                savedSetIdsRef.current      = newSetIds;
-
-                setConfirmModal(null);
-            }
-        });
-    };
-
-    const finishWorkout = async () => {
-        const completedExercises = exercises.filter(e => e.sets.some(s => s.completed));
-        if (completedExercises.length === 0) {
-            toast.error('No exercises completed. Mark at least one set as done.');
-            return;
-        }
-        const actionLabel = liveWorkoutId ? 'Update' : 'Finish and log';
-        setConfirmModal({
-            message: `${actionLabel} this workout?`,
-            onConfirm: async () => {
-                setConfirmModal(null);
-                await _doFinishWorkout(completedExercises);
-            }
-        });
-    };
-
-    const _doFinishWorkout = async (completedExercises: ActiveExercise[]) => {
-        if (isPaused) setIsPaused(false);
-        setLoading(true);
-
+    async function finish() {
+        if (!session || finishing) return;
+        setFinishing(true);
+        const at = Date.now();
         try {
-            const settings = await import('@/lib/api').then(m => m.getSettings());
-            const weightLbs = settings?.target_weight || 160;
-            const weightKg = weightLbs * 0.453592;
-            const durationHrs = elapsedSeconds / 3600;
-            const caloriesBurned = Math.round(5.0 * weightKg * durationHrs);
-
-            const workoutData = {
-                date: format(new Date(), 'yyyy-MM-dd'),
-                activity_type: title,
-                duration: Math.floor(elapsedSeconds / 60),
-                intensity: 'Moderate' as const,
-                calories: caloriesBurned,
-                notes: `Calories Burned: ~${caloriesBurned} kcal\n\nDetailed Log:\n${completedExercises.map(e =>
-                    `${e.name}: ${e.sets.filter(s => s.completed).map(s => `${s.weight}lbs x ${s.reps}`).join(' | ')}`
-                ).join('\n')}`
-            };
-
-            // If a workout record already exists (autosaved or editing), update it.
-            // Otherwise create a new one.
-            let workoutId = liveWorkoutId;
-
-            if (workoutId) {
-                await updateWorkout(workoutId, workoutData);
-                await deleteWorkoutExercises(workoutId);
+            await settleSaves();
+            const { queued } = await saveFinishedSession(toPayload(session, { finished: true, bodyWeightLb: bodyWeight }, at));
+            if (!session.editing) storeActiveSession(null);
+            haptics.success();
+            setSheet(null);
+            if (session.editing) {
+                toast.success('Workout updated');
+                router.back();
             } else {
-                const savedWorkout = await addWorkout(workoutData);
-                if (savedWorkout) workoutId = savedWorkout.id!;
+                setSummary({ session, queued, at });
             }
-
-            if (workoutId) {
-                for (let i = 0; i < completedExercises.length; i++) {
-                    const exData = completedExercises[i];
-                    const savedEx = await createWorkoutExercise(workoutId, exData.name, i);
-                    if (savedEx && savedEx.id) {
-                        const validSets = exData.sets.filter(s => s.completed);
-                        for (let j = 0; j < validSets.length; j++) {
-                            const s = validSets[j];
-                            await logSet(savedEx.id, j + 1, parseFloat(s.weight) || 0, parseFloat(s.reps) || 0, true);
-                        }
-                    }
-                }
-            }
-
-            // ── Scheduled workout completion ──────────────────────────────────────
-            if (scheduleId && workoutId) {
-                try {
-                    await markWorkoutCompleted(scheduleId, workoutId);
-                } catch (e) {
-                    // The session itself is saved; don't fail the whole finish flow
-                    console.error('Failed to mark scheduled workout completed', e);
-                }
-            }
-
-            // ── Program session completion & 1RM tracking ─────────────────────────
-            if (activeProgramSession && programSessionId && workoutId) {
-                await completeProgramSession(programSessionId, workoutId);
-
-                const strengthExNames = new Set(
-                    (activeProgramSession.exercises || [])
-                        .filter((ex: any) => !('duration_min' in ex))
-                        .map((ex: any) => ex.name as string)
-                );
-
-                const improved: string[] = [];
-                for (const ex of completedExercises) {
-                    if (!strengthExNames.has(ex.name)) continue;
-                    let bestEst = 0, bestWeight = 0, bestReps = 0;
-                    for (const s of ex.sets.filter(s => s.completed)) {
-                        const w = parseFloat(s.weight);
-                        const r = parseFloat(s.reps);
-                        if (!w || !r || isNaN(w) || isNaN(r)) continue;
-                        const est = epley1RM(w, r);
-                        if (est > bestEst) { bestEst = est; bestWeight = w; bestReps = r; }
-                    }
-                    if (bestEst > 0) {
-                        const prev = prevOneRMsRef.current[ex.name];
-                        await saveExercise1RM(ex.name, bestEst, bestWeight, bestReps);
-                        if (!prev || bestEst > prev * 1.03) improved.push(ex.name);
-                    }
-                }
-
-                if (improved.length > 0) {
-                    const names = improved.slice(0, 3).join(', ');
-                    const extra = improved.length > 3 ? ` +${improved.length - 3} more` : '';
-                    toast.success(`New 1RM PR! ${names}${extra}`);
-                }
-            }
-
-            await upsertDailyLog({
-                date: workoutData.date,
-                movement_completed: true,
-                movement_duration: workoutData.duration,
-                movement_type: workoutData.activity_type,
-                movement_intensity: workoutData.intensity,
-                movement_notes: workoutData.notes,
-                calories: (await import('@/lib/api').then(m => m.getDailyLog(workoutData.date)))?.calories
-            });
-
-            localStorage.removeItem(DRAFT_KEY);
-            router.push('/');
         } catch (e) {
             console.error(e);
-            toast.error('Error saving workout');
-            setLoading(false);
+            haptics.error();
+            toast.error("Couldn't finish yet. Everything is still saved on this phone, so try again.");
+        } finally {
+            setFinishing(false);
         }
-    };
+    }
 
-    const handleDeleteWorkout = () => {
-        setConfirmModal({
-            message: 'Delete this workout? This cannot be undone.',
-            onConfirm: async () => {
-                setConfirmModal(null);
-                setLoading(true);
-                try {
-                    await deleteWorkout(params.id as string);
-                    localStorage.removeItem(DRAFT_KEY);
-                    router.push('/');
-                } catch (e) {
-                    console.error(e);
-                    toast.error('Error deleting workout');
-                    setLoading(false);
-                }
-            }
-        });
-    };
+    async function discard() {
+        if (!session) return;
+        try {
+            await settleSaves();
+            if (session.editing || saveState !== 'idle') await deleteWorkout(session.id);
+            if (session.editing) await syncMovement(session.date).catch(e => console.error('Movement total not updated', e));
+            else storeActiveSession(null);
+            router.push('/schedule');
+        } catch (e) {
+            console.error(e);
+            toast.error("Couldn't delete it. Check your connection and try again.");
+        }
+    }
 
-    const handleSetDetected = (data: { exercise?: string, reps: number, weight: number, weight_unit: string }) => {
-        setExercises(prev => {
-            const copy = [...prev];
-            let targetExIndex = data.exercise
-                ? copy.findIndex(e => e.name.toLowerCase().includes(data.exercise!.toLowerCase()))
-                : -1;
-            if (targetExIndex === -1) targetExIndex = copy.findIndex(e => e.sets.some(s => !s.completed));
-            if (targetExIndex === -1 && copy.length > 0) targetExIndex = copy.length - 1;
-            if (targetExIndex === -1) return prev;
+    // ── Screens before and after the workout ─────────────────────────────────
+    const frame = 'fixed inset-0 z-[60] mx-auto max-w-2xl flex flex-col';
+    const background = { background: 'var(--color-bg)' };
 
-            const ex = copy[targetExIndex];
-            let setIndex = ex.sets.findIndex(s => !s.completed);
-            if (setIndex === -1) {
-                ex.sets.push({ weight: '', reps: '', completed: false });
-                setIndex = ex.sets.length - 1;
-            }
-            copy[targetExIndex].sets[setIndex] = {
-                ...copy[targetExIndex].sets[setIndex],
-                weight: data.weight.toString(),
-                reps: data.reps.toString(),
-                completed: true
-            };
-            return copy;
-        });
-    };
-
-    if (loading) return (
-        <div className="p-12 flex justify-center">
-            <Loader2 className="animate-spin w-8 h-8" style={{ color: 'var(--color-primary)' }} />
-        </div>
+    if (summary) return (
+        <main className={frame} style={background}>
+            <SessionSummary session={summary.session} last={last} queued={summary.queued} finishedAt={summary.at} onClose={() => { if (!summary.queued) checkAndAwardBadges(); router.push('/'); }} />
+        </main>
     );
-
-    // ── Program session accent colours (banner) ──────────────────────────────
-    const psAccent = !activeProgramSession ? null
-        : activeProgramSession.session_type === 'cardio'   ? { color: 'var(--chart-5)', bg: 'rgba(249,115,22,0.08)',  iconBg: 'rgba(249,115,22,0.15)'  }
-        : activeProgramSession.session_type === 'mobility' ? { color: 'var(--chart-3)', bg: 'rgba(168,85,247,0.08)', iconBg: 'rgba(168,85,247,0.15)' }
-        : { color: 'var(--color-primary)', bg: 'rgba(77,137,226,0.08)', iconBg: 'rgba(77,137,226,0.15)' };
-
-    return (
-        <main className="h-screen flex flex-col" style={{ background: 'var(--color-bg)' }}>
-            {/* Header — Kinetic session header (mock 2c) */}
-            <div
-                className="p-4 pb-3 border-b sticky top-0 z-10 shadow-sm"
-                style={{
-                    background: 'var(--color-surface-elevated)',
-                    borderColor: 'var(--color-border)',
-                }}
-            >
-                <div className="flex justify-between items-start gap-3">
-                    <div className="flex-1 min-w-0">
-                        <p
-                            className="text-[10px] font-bold uppercase"
-                            style={{ letterSpacing: '0.12em', color: 'var(--color-primary)' }}
-                        >
-                            Active session
-                        </p>
-                        <input
-                            value={title}
-                            onChange={e => setTitle(e.target.value)}
-                            aria-label="Workout title"
-                            className="font-extrabold text-2xl bg-transparent outline-none w-full"
-                            style={{ color: 'var(--color-text)', fontFamily: 'var(--font-display)', letterSpacing: '-0.03em' }}
-                        />
-                    </div>
-                    <span
-                        className="shrink-0 mt-1 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[13px] font-bold tabular-nums"
-                        style={{
-                            background: 'var(--color-primary-muted)',
-                            border: '1px solid color-mix(in srgb, var(--color-primary) 30%, transparent)',
-                            color: isPaused ? 'var(--chart-5)' : 'var(--color-primary)',
-                        }}
-                        aria-label={`Elapsed time ${formatTime(elapsedSeconds)}${isPaused ? ', paused' : ''}`}
-                    >
-                        <Clock className="w-3.5 h-3.5" aria-hidden="true" />
-                        {formatTime(elapsedSeconds)}
-                    </span>
-                </div>
-
-                <div className="mt-2 flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 min-w-0">
-                        {isPaused && (
-                            <span
-                                className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded"
-                                style={{
-                                    background: 'color-mix(in srgb, var(--chart-5) 12%, transparent)',
-                                    color: 'var(--chart-5)',
-                                }}
-                            >
-                                Paused
-                            </span>
-                        )}
-                        {/* Autosave status chip */}
-                        {saveStatus === 'saving' && (
-                            <span className="text-xs flex items-center gap-1" style={{ color: 'var(--color-text-muted)' }}>
-                                <Loader2 className="w-3 h-3 animate-spin" />
-                                <span>Saving…</span>
-                            </span>
-                        )}
-                        {saveStatus === 'saved' && (
-                            <span className="text-xs flex items-center gap-1" style={{ color: 'var(--color-success)' }}>
-                                <Check className="w-3 h-3" />
-                                <span>Saved</span>
-                            </span>
-                        )}
-                        {saveStatus === 'error' && (
-                            <span className="text-xs font-medium" style={{ color: 'var(--color-danger)' }}>
-                                Save failed
-                            </span>
-                        )}
-                    </div>
-                    <div className="flex items-center gap-2">
-                        <button
-                            onClick={() => setIsPaused(!isPaused)}
-                            aria-label={isPaused ? 'Resume workout' : 'Pause workout'}
-                            className="p-2 rounded-full transition-colors"
-                            style={
-                                isPaused
-                                    ? { background: 'color-mix(in srgb, var(--chart-5) 12%, transparent)', color: 'var(--chart-5)' }
-                                    : { background: 'var(--color-bg-subtle)', color: 'var(--color-text-muted)' }
-                            }
-                        >
-                            {isPaused ? <Play className="w-5 h-5 fill-current" /> : <Pause className="w-5 h-5 fill-current" />}
-                        </button>
-                        <WorkoutSpotter onSetDetected={handleSetDetected} />
-                        {params.id && params.id !== 'new' && (
-                            <button
-                                onClick={handleDeleteWorkout}
-                                className="p-2 rounded-full transition-colors"
-                                style={{ background: 'rgba(239,68,68,0.08)', color: '#f87171' }}
-                                title="Delete Workout"
-                            >
-                                <Trash2 className="w-5 h-5" />
-                            </button>
-                        )}
-                        <button
-                            onClick={finishWorkout}
-                            className="px-4 py-2 rounded-full font-bold text-sm shadow-sm transition-all active:scale-[0.98]"
-                            style={{ background: 'var(--color-primary)', color: 'white' }}
-                        >
-                            Finish
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            {/* Program Session Banner */}
-            {activeProgramSession && psAccent && (
-                <div className="px-4 pt-3 flex-shrink-0">
-                    <div
-                        className="rounded-xl px-4 py-3 flex items-center gap-3"
-                        style={{ background: psAccent.bg, borderLeft: `3px solid ${psAccent.color}` }}
-                    >
-                        <div
-                            className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0"
-                            style={{ background: psAccent.iconBg }}
-                        >
-                            {activeProgramSession.session_type === 'cardio'   && <Activity  className="w-4 h-4" style={{ color: psAccent.color }} />}
-                            {activeProgramSession.session_type === 'mobility' && <Wind      className="w-4 h-4" style={{ color: psAccent.color }} />}
-                            {activeProgramSession.session_type === 'strength' && <Dumbbell  className="w-4 h-4" style={{ color: psAccent.color }} />}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                            <p className="text-xs font-bold uppercase tracking-wide" style={{ color: psAccent.color }}>
-                                Program Session
-                            </p>
-                            <p className="text-sm font-semibold truncate" style={{ color: 'var(--color-text)' }}>
-                                Week {activeProgramSession.week_number} · {activeProgramSession.day_label}
-                            </p>
-                        </div>
-                        <span
-                            className="text-xs font-bold capitalize px-2 py-1 rounded-full"
-                            style={{ background: psAccent.iconBg, color: psAccent.color }}
-                        >
-                            {activeProgramSession.session_type}
-                        </span>
-                    </div>
-                </div>
-            )}
-
-            {/* Rest timer slot — always mounted so the countdown survives exercise changes */}
-            <div className="px-4 pt-3 flex-shrink-0">
-                <RestTimer variant="bar" startSignal={restSignal} />
-            </div>
-
-            {/* Exercise List */}
-            <div
-                className={`flex-1 overflow-y-auto p-4 space-y-3 pb-32 transition-opacity ${isPaused ? 'opacity-50 grayscale-[50%]' : ''}`}
-            >
-                {exercises.map((ex, i) => {
-                    const prev = lastSets[ex.name];
-                    const isCurrent = i === currentExIndex;
-                    const allDone = ex.sets.length > 0 && ex.sets.every(s => s.completed);
-                    const nextIndex = currentExIndex >= 0
-                        ? exercises.findIndex((e, idx) => idx > currentExIndex && e.sets.some(s => !s.completed))
-                        : -1;
-                    const isExpanded = isCurrent || !!expanded[i];
-                    const ghost = prev?.sets?.[0];
-                    const queueMeta = allDone
-                        ? { label: 'Done', color: 'var(--chart-2)' }
-                        : i === nextIndex
-                            ? { label: 'Up next', color: 'var(--color-primary)' }
-                            : { label: 'Queued', color: 'var(--color-text-muted)' };
-
-                    const headerButtons = (
-                        <div className="flex items-center gap-0.5">
-                            <button
-                                onClick={() => setHistoryExercise(ex.name)}
-                                className="p-2 rounded-full transition-colors focus-ring"
-                                style={{ color: 'var(--color-text-muted)' }}
-                                title="Exercise History"
-                                aria-label={`History for ${ex.name}`}
-                            >
-                                <History className="w-4 h-4" aria-hidden="true" />
-                            </button>
-                            <button
-                                onClick={() => deleteExercise(i)}
-                                className="p-2 rounded-full transition-colors focus-ring"
-                                style={{ color: 'var(--color-text-muted)' }}
-                                title="Delete Exercise"
-                                aria-label={`Delete ${ex.name}`}
-                            >
-                                <X className="w-4 h-4" aria-hidden="true" />
-                            </button>
-                            {!isCurrent && (
-                                <button
-                                    onClick={() => setExpanded(p => ({ ...p, [i]: !p[i] }))}
-                                    aria-expanded={isExpanded}
-                                    aria-label={`${isExpanded ? 'Collapse' : 'Edit'} ${ex.name}`}
-                                    className="px-2.5 py-1.5 rounded-full text-[11px] font-bold transition-colors focus-ring"
-                                    style={{ background: 'var(--color-bg-subtle)', color: 'var(--color-text-secondary)' }}
-                                >
-                                    {isExpanded ? 'Close' : 'Edit'}
-                                </button>
-                            )}
-                        </div>
-                    );
-
-                    return (
-                        <div
-                            key={i}
-                            className={isCurrent ? 'p-4' : 'px-3.5 py-3'}
-                            style={
-                                isCurrent
-                                    ? { background: 'var(--gradient-tile)', border: '1px solid var(--color-gold-border)', borderRadius: 'var(--radius-card)' }
-                                    : { background: 'var(--color-surface)', border: '1px solid var(--color-border-light)', borderRadius: 16 }
-                            }
-                        >
-                            <div className="flex justify-between items-center gap-2">
-                                <div className="min-w-0 flex-1">
-                                    <h3
-                                        className={isCurrent ? 'font-bold text-base truncate' : 'font-bold text-[13px] truncate'}
-                                        style={{ color: 'var(--color-text)', fontFamily: isCurrent ? 'var(--font-display)' : undefined }}
-                                    >
-                                        {ex.name}
-                                    </h3>
-                                    {!isCurrent && (
-                                        <p className="mt-px text-[11px]" style={{ color: 'var(--color-text-muted)' }}>
-                                            {ex.sets.length} sets
-                                            {prev && prev.sets.length > 0 && ` · last: ${prev.sets.map((s: any) => `${s.weight}×${s.reps}`).join(' | ')}`}
-                                        </p>
-                                    )}
-                                </div>
-                                {isCurrent && ghost && (
-                                    <span className="shrink-0 text-[11px]" style={{ color: 'var(--color-text-muted)' }}>
-                                        last: {ghost.weight} × {ghost.reps}
-                                    </span>
-                                )}
-                                {!isCurrent && (
-                                    <span className="shrink-0 text-[11px] font-bold" style={{ color: queueMeta.color }}>
-                                        {queueMeta.label}
-                                    </span>
-                                )}
-                                {headerButtons}
-                            </div>
-
-                            {isCurrent && (
-                                <div className="mt-2.5 mb-3">
-                                    <SetPills sets={ex.sets} prevSets={prev?.sets} />
-                                </div>
-                            )}
-
-                            {isExpanded && (
-                            <div className="space-y-2 mt-2">
-                                <div
-                                    className="grid grid-cols-12 gap-2 text-xs font-bold uppercase tracking-wider text-center mb-1 px-1"
-                                    style={{ color: 'var(--color-text-muted)' }}
-                                >
-                                    <div className="col-span-1">Set</div>
-                                    <div className="col-span-3">Lbs</div>
-                                    <div className="col-span-3">Reps</div>
-                                    <div className="col-span-3">Done</div>
-                                    <div className="col-span-2" />
-                                </div>
-
-                                {ex.sets.map((set, si) => {
-                                    const prevSet = prev?.sets[si];
-                                    return (
-                                        <div
-                                            key={si}
-                                            className="grid grid-cols-12 gap-2 items-center p-1 rounded-lg transition-colors"
-                                            style={{
-                                                background: set.completed
-                                                    ? 'rgba(77,137,226,0.08)'
-                                                    : 'var(--color-bg-subtle)',
-                                            }}
-                                        >
-                                            <div
-                                                className="col-span-1 text-center font-bold"
-                                                style={{ color: 'var(--color-text-muted)' }}
-                                            >
-                                                {si + 1}
-                                            </div>
-                                            <div className="col-span-3">
-                                                <input
-                                                    type="text"
-                                                    inputMode="decimal"
-                                                    aria-label={`Set ${si + 1} weight in pounds`}
-                                                    placeholder={prevSet ? String(prevSet.weight) : '0'}
-                                                    value={set.weight}
-                                                    onChange={e => updateSet(i, si, 'weight', e.target.value)}
-                                                    className="w-full text-center p-2 rounded-md outline-none min-h-[44px]"
-                                                    style={{
-                                                        background: 'var(--color-surface-elevated)',
-                                                        border: '1px solid var(--color-border)',
-                                                        color: 'var(--color-text)',
-                                                    }}
-                                                />
-                                            </div>
-                                            <div className="col-span-3">
-                                                <input
-                                                    type="text"
-                                                    inputMode="numeric"
-                                                    aria-label={`Set ${si + 1} reps`}
-                                                    placeholder={prevSet ? String(prevSet.reps) : '0'}
-                                                    value={set.reps}
-                                                    onChange={e => updateSet(i, si, 'reps', e.target.value)}
-                                                    className="w-full text-center p-2 rounded-md outline-none min-h-[44px]"
-                                                    style={{
-                                                        background: 'var(--color-surface-elevated)',
-                                                        border: '1px solid var(--color-border)',
-                                                        color: 'var(--color-text)',
-                                                    }}
-                                                />
-                                            </div>
-                                            <div className="col-span-3 flex justify-center">
-                                                <button
-                                                    onClick={() => toggleSet(i, si)}
-                                                    aria-label={`Mark set ${si + 1} ${set.completed ? 'incomplete' : 'complete'}`}
-                                                    aria-pressed={set.completed}
-                                                    className="w-11 h-11 rounded-full flex items-center justify-center transition-all"
-                                                    style={
-                                                        set.completed
-                                                            ? {
-                                                                background: 'var(--color-primary)',
-                                                                color: 'white',
-                                                                boxShadow: '0 4px 12px rgba(77,137,226,0.35)',
-                                                            }
-                                                            : {
-                                                                background: 'var(--color-bg-subtle)',
-                                                                color: 'var(--color-text-muted)',
-                                                            }
-                                                    }
-                                                >
-                                                    <Check className="w-5 h-5" aria-hidden="true" />
-                                                </button>
-                                            </div>
-                                            <div className="col-span-2 flex justify-center">
-                                                <button
-                                                    onClick={() => deleteSet(i, si)}
-                                                    aria-label={`Remove set ${si + 1}`}
-                                                    className="w-11 h-11 rounded-full flex items-center justify-center transition-all active:scale-90"
-                                                    style={{ color: 'var(--color-danger)' }}
-                                                    title="Remove set"
-                                                >
-                                                    <X className="w-4 h-4" aria-hidden="true" />
-                                                </button>
-                                            </div>
-                                        </div>
-                                    );
-                                })}
-                                <button
-                                    onClick={() => {
-                                        const copy = [...exercises];
-                                        const lastSet = copy[i].sets[copy[i].sets.length - 1];
-                                        copy[i].sets.push({ weight: lastSet?.weight || '', reps: lastSet?.reps || '', completed: false });
-                                        setExercises(copy);
-                                    }}
-                                    className="w-full py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1 transition-all"
-                                    style={{
-                                        background: 'var(--color-bg-subtle)',
-                                        color: 'var(--color-text-muted)',
-                                    }}
-                                    onMouseEnter={e => {
-                                        e.currentTarget.style.background = 'var(--color-gold-muted)';
-                                        e.currentTarget.style.color = 'var(--color-gold)';
-                                    }}
-                                    onMouseLeave={e => {
-                                        e.currentTarget.style.background = 'var(--color-bg-subtle)';
-                                        e.currentTarget.style.color = 'var(--color-text-muted)';
-                                    }}
-                                >
-                                    <Plus className="w-3 h-3" /> Add Set
-                                </button>
-                            </div>
-                            )}
-
-                            {/* Kinetic CTA — logs the current set with ghost-value prefill */}
-                            {isCurrent && currentSetIndex >= 0 && (() => {
-                                const cur = ex.sets[currentSetIndex];
-                                const g = prev?.sets?.[currentSetIndex];
-                                const w = cur.weight || (g ? String(g.weight) : '?');
-                                const r = cur.reps || (g ? String(g.reps) : '?');
-                                return (
-                                    <button
-                                        onClick={logCurrentSet}
-                                        className="mt-3 w-full text-center py-3 rounded-full text-[13px] font-bold text-white transition-all active:scale-[0.98] focus-ring"
-                                        style={{ background: 'var(--color-primary)', boxShadow: '0 6px 20px rgba(91, 156, 246, 0.3)' }}
-                                    >
-                                        Log set {currentSetIndex + 1} — {w} lb × {r}
-                                    </button>
-                                );
-                            })()}
-                        </div>
-                    );
-                })}
-
-                <button
-                    onClick={() => setShowExercisePicker(true)}
-                    className="w-full py-4 border-2 border-dashed rounded-2xl font-bold flex items-center justify-center gap-2 transition-all"
-                    style={{
-                        borderColor: 'var(--color-border)',
-                        color: 'var(--color-text-muted)',
-                    }}
-                    onMouseEnter={e => {
-                        e.currentTarget.style.borderColor = 'var(--color-primary)';
-                        e.currentTarget.style.color = 'var(--color-primary)';
-                    }}
-                    onMouseLeave={e => {
-                        e.currentTarget.style.borderColor = 'var(--color-border)';
-                        e.currentTarget.style.color = 'var(--color-text-muted)';
+    if (conflict) return (
+        <main className={`${frame} justify-center p-6`} style={background}>
+            <h1 className="text-2xl font-bold text-[var(--color-text)]">You have a workout in progress</h1>
+            <p className="mt-2 text-[var(--color-text-secondary)]">{conflict.title}, {progress(conflict).done} of {progress(conflict).total} sets done.</p>
+            <div className="mt-6 space-y-3">
+                <Button fullWidth onClick={() => { setSession(conflict); setConflict(null); }}>Resume {conflict.title}</Button>
+                <Button
+                    fullWidth
+                    variant="ghost"
+                    onClick={async () => {
+                        try {
+                            await saveFinishedSession(toPayload(conflict, { finished: true, bodyWeightLb: bodyWeight }));
+                            setConflict(null);
+                            begin();
+                        } catch (e) { console.error(e); toast.error("Couldn't save the earlier workout. Try again."); }
                     }}
                 >
-                    <Plus className="w-5 h-5" /> Add Exercise
+                    Save it as finished and start new
+                </Button>
+            </div>
+        </main>
+    );
+    if (loadFailed) return <main className={`${frame} justify-center p-6`} style={background}><LoadError onRetry={begin} /></main>;
+    if (!session) return (
+        <main className={`${frame} items-center justify-center`} style={background}>
+            <Loader2 className="animate-spin w-8 h-8" style={{ color: 'var(--color-primary)' }} aria-label="Loading workout" />
+        </main>
+    );
+
+    // ── Current set ──────────────────────────────────────────────────────────
+    const { done, total } = progress(session);
+    const exIndex = Math.min(session.cursor, session.exercises.length - 1);
+    const ex = session.exercises[exIndex];
+    const openSet = ex ? ex.sets.findIndex(s => !s.completed) : -1;
+    const setIndex = ex ? (picked !== null && ex.sets[picked] ? picked : openSet) : -1;
+    const current = ex && setIndex >= 0 ? ex.sets[setIndex] : null;
+    const values = ex && current ? resolveSet(ex, setIndex, last[ex.name]) : null;
+    const pairs = findPairs(session.exercises);
+    const partner = ex && pairs[exIndex] >= 0 ? session.exercises[pairs[exIndex]] : null;
+    const unit = ex?.target?.unit ?? 'reps';
+    const weightStep = ex && (/barbell/i.test(ex.name) || Number(values?.weight) >= 100) ? 5 : 2.5;
+
+    function logSet() {
+        if (!session || !values || !current) return;
+        haptics.success();
+        if (current.completed) update({ ...patchSet(session, exIndex, setIndex, values) }, true);
+        else update(completeSet(session, exIndex, setIndex, values), true);
+        setPicked(null);
+    }
+
+    function goTo(index: number) {
+        if (!session) return;
+        haptics.tap();
+        setPicked(null);
+        update({ ...session, cursor: index });
+    }
+
+    function logSpokenSet(spoken: { exercise?: string; reps: number; weight: number }) {
+        setSession(s => {
+            if (!s) return s;
+            const named = spoken.exercise ? s.exercises.findIndex(e => e.name.toLowerCase().includes(spoken.exercise!.toLowerCase())) : -1;
+            const target = named >= 0 ? named : s.cursor;
+            if (!s.exercises[target]) return s;
+            const ready = s.exercises[target].sets.some(x => !x.completed) ? s : addSet(s, target);
+            const next = completeSet(ready, target, ready.exercises[target].sets.findIndex(x => !x.completed), { weight: String(spoken.weight), reps: String(spoken.reps) });
+            storeActiveSession(next);
+            save(next);
+            return next;
+        });
+    }
+
+    const small = 'tap-target px-3 rounded-xl text-sm font-semibold gap-1.5 focus-ring';
+
+    return (
+        <main className={frame} style={background}>
+            {/* ── Header ── */}
+            <header className="px-3 pt-safe-bar pb-2 flex items-center gap-2 border-b border-[var(--color-border-light)]">
+                <button type="button" onClick={() => (session.editing ? router.back() : router.push('/'))} className="tap-target rounded-xl focus-ring text-[var(--color-text)]" aria-label={session.editing ? 'Back without saving' : 'Minimize, keep workout running'}>
+                    <ChevronDown className="w-6 h-6" aria-hidden="true" />
                 </button>
+                <div className="flex-1 min-w-0">
+                    <input
+                        value={session.title}
+                        onChange={e => update({ ...session, title: e.target.value })}
+                        aria-label="Workout title"
+                        className="w-full bg-transparent outline-none font-bold text-[var(--color-text)] truncate"
+                        style={{ fontFamily: 'var(--font-display)' }}
+                    />
+                    <p className="text-sm tabular-nums text-[var(--color-text-muted)] flex items-center gap-1.5">
+                        <span aria-label="Elapsed time">{session.editing ? `${session.editing.minutes} min` : clock(elapsedMs(session, now))}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>{done} of {total} sets</span>
+                        {saveState === 'phone' && <span className="flex items-center gap-1" style={{ color: 'var(--color-gold-text)' }}><CloudOff className="w-4 h-4" aria-hidden="true" />on phone</span>}
+                    </p>
+                </div>
+                {!session.editing && (
+                    <button type="button" onClick={() => update(togglePause(session))} className="tap-target rounded-xl focus-ring text-[var(--color-text)]" aria-label={session.pausedAt ? 'Resume clock' : 'Pause clock'}>
+                        {session.pausedAt ? <Play className="w-5 h-5" aria-hidden="true" /> : <Pause className="w-5 h-5" aria-hidden="true" />}
+                    </button>
+                )}
+                <button type="button" onClick={() => setSheet('finish')} className={small} style={{ color: 'var(--color-primary)', background: 'var(--color-primary-muted)' }}>Finish</button>
+            </header>
+            <div className="h-1" style={{ background: 'var(--color-bg-muted)' }} role="progressbar" aria-label="Sets done" aria-valuenow={done} aria-valuemin={0} aria-valuemax={total}>
+                <div className="h-full transition-kinetic" style={{ width: `${total ? (done / total) * 100 : 0}%`, background: 'var(--color-gold)' }} />
             </div>
 
-            {showExercisePicker && (
-                <ExercisePicker
-                    onSelect={name => {
-                        setExercises([...exercises, { name, sets: [{ weight: '', reps: '', completed: false }] }]);
-                    }}
-                    onClose={() => setShowExercisePicker(false)}
-                />
-            )}
+            <div className="flex-1 overflow-y-auto overscroll-contain px-4 py-4 space-y-4">
+                {/* ── Current exercise ── */}
+                {ex && (
+                    <section aria-label={ex.name} className="p-4 space-y-4" style={{ background: 'var(--gradient-tile)', border: '1px solid var(--color-gold-border)', borderRadius: 'var(--radius-card)' }}>
+                        <div>
+                            <h1 className="text-xl font-bold text-[var(--color-text)]">{ex.name}</h1>
+                            <p className="text-sm text-[var(--color-text-secondary)] mt-0.5">
+                                {ex.target?.label ? `Target ${ex.sets.length} × ${ex.target.label}` : `${ex.sets.length} set${ex.sets.length > 1 ? 's' : ''}`}
+                                {ex.target?.rest ? ` · rest ${ex.target.rest}s` : ''}
+                            </p>
+                            {partner && (
+                                <p className="text-sm font-semibold mt-1 flex items-center gap-1.5" style={{ color: 'var(--color-primary)' }}>
+                                    <Link2 className="w-4 h-4" aria-hidden="true" />Superset with {partner.name}
+                                </p>
+                            )}
+                            {ex.target?.notes && <p className="text-sm mt-2 text-[var(--color-text)]">{ex.target.notes}</p>}
+                            {last[ex.name] && (
+                                <p className="text-sm mt-2 tabular-nums text-[var(--color-text-muted)]">
+                                    Last time: {last[ex.name]!.sets.map(s => `${s.weight || 'BW'}×${s.reps ?? 0}`).join(', ')}
+                                </p>
+                            )}
+                        </div>
 
-            {historyExercise && (
-                <ExerciseHistoryModal
-                    exerciseName={historyExercise}
-                    onClose={() => setHistoryExercise(null)}
-                />
-            )}
+                        <div className="flex flex-wrap gap-2" role="group" aria-label="Sets">
+                            {ex.sets.map((s, i) => (
+                                <button
+                                    key={s.id}
+                                    type="button"
+                                    onClick={() => { haptics.tap(); setPicked(i); }}
+                                    aria-pressed={i === setIndex}
+                                    aria-label={s.completed ? `Set ${i + 1}, done, ${describeSet(ex, s)}. Edit` : `Set ${i + 1}, not done`}
+                                    className="tap-target flex-1 px-2 rounded-xl text-sm font-semibold tabular-nums gap-1 focus-ring"
+                                    style={{
+                                        border: `2px solid ${i === setIndex ? 'var(--color-gold)' : s.completed ? 'transparent' : 'var(--color-border)'}`,
+                                        background: s.completed ? 'color-mix(in srgb, var(--color-success) 18%, transparent)' : 'var(--color-bg-muted)',
+                                        color: s.completed ? 'var(--chart-2)' : 'var(--color-text-secondary)',
+                                    }}
+                                >
+                                    {s.completed ? <>{unit === 'reps' ? `${Number(s.weight) || 'BW'}×${s.reps}` : `${s.reps} ${unit}`}<Check className="w-4 h-4" aria-hidden="true" /></> : i + 1}
+                                </button>
+                            ))}
+                        </div>
 
-            {/* Inline confirm modal */}
-            {confirmModal && (
-                <Modal isOpen onClose={() => setConfirmModal(null)} aria-label="Confirm" size="sm" sheet={false} zTier="top" className="space-y-4">
-                        <p className="font-semibold text-center" style={{ color: 'var(--color-text)' }}>
-                            {confirmModal.message}
-                        </p>
-                        <div className="flex gap-3">
+                        {current && values && (
+                            <div className="space-y-3">
+                                <Stepper label="Weight, lb" value={values.weight} step={weightStep} decimal emptyText={unit === 'reps' ? 'BW' : '–'} onChange={weight => update(patchSet(session, exIndex, setIndex, { weight }))} />
+                                <Stepper label={unit === 'reps' ? 'Reps' : unit === 'sec' ? 'Seconds' : 'Minutes'} value={values.reps} step={unit === 'sec' ? 5 : 1} onChange={reps => update(patchSet(session, exIndex, setIndex, { reps }))} />
+                            </div>
+                        )}
+
+                        <div className="flex flex-wrap gap-1 -mx-2 -mb-2 text-[var(--color-text-secondary)]">
+                            <button type="button" className={small} onClick={() => { setPicked(null); update(addSet(session, exIndex)); }}><Plus className="w-4 h-4" aria-hidden="true" />Set</button>
+                            <button type="button" className={small} onClick={() => setHistoryFor(ex.name)}><History className="w-4 h-4" aria-hidden="true" />History</button>
+                            {current?.completed && (
+                                <button type="button" className={small} onClick={() => { update(patchSet(session, exIndex, setIndex, { completed: false }), true); setPicked(null); }}>Mark not done</button>
+                            )}
                             <button
-                                onClick={() => setConfirmModal(null)}
-                                className="flex-1 py-2.5 rounded-xl font-semibold text-sm focus-ring"
-                                style={{ background: 'var(--color-bg-subtle)', color: 'var(--color-text-muted)' }}
+                                type="button"
+                                className={small}
+                                onClick={() => {
+                                    const before = session;
+                                    const wholeExercise = setIndex < 0 || ex.sets.length === 1;
+                                    setPicked(null);
+                                    update(wholeExercise ? removeExercise(session, exIndex) : removeSet(session, exIndex, setIndex), true);
+                                    toast(wholeExercise ? `Removed ${ex.name}` : `Removed set ${setIndex + 1}`, { action: { label: 'Undo', onClick: () => update(before, true) } });
+                                }}
                             >
-                                Cancel
-                            </button>
-                            <button
-                                onClick={confirmModal.onConfirm}
-                                className="flex-1 py-2.5 rounded-xl font-bold text-sm focus-ring"
-                                style={{ background: 'var(--color-primary)', color: 'white' }}
-                            >
-                                Confirm
+                                <Trash2 className="w-4 h-4" aria-hidden="true" />Remove {setIndex < 0 || ex.sets.length === 1 ? 'exercise' : `set ${setIndex + 1}`}
                             </button>
                         </div>
-                </Modal>
-            )}
+                    </section>
+                )}
+
+                {/* ── Everything else: tap to switch ── */}
+                <ul className="space-y-2">
+                    {session.exercises.map((e, i) => {
+                        if (i === exIndex) return null;
+                        const finished = e.sets.filter(s => s.completed).length;
+                        const all = finished === e.sets.length;
+                        return (
+                            <li key={e.id}>
+                                <button type="button" onClick={() => goTo(i)} className="w-full min-h-[56px] px-4 py-2.5 flex items-center justify-between gap-3 text-left rounded-2xl focus-ring" style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border-light)' }}>
+                                    <span className="min-w-0">
+                                        <span className="block font-semibold text-[var(--color-text)] truncate">{e.name}</span>
+                                        <span className="block text-sm text-[var(--color-text-muted)]">{e.sets.length} × {e.target?.label || 'sets'}</span>
+                                    </span>
+                                    <span className="shrink-0 text-sm font-semibold tabular-nums flex items-center gap-1" style={{ color: all ? 'var(--chart-2)' : 'var(--color-text-muted)' }}>
+                                        {all ? <><Check className="w-4 h-4" aria-hidden="true" />Done</> : `${finished}/${e.sets.length}`}
+                                    </span>
+                                </button>
+                            </li>
+                        );
+                    })}
+                </ul>
+
+                <div className="flex flex-wrap gap-2 items-center">
+                    <Button variant="ghost" onClick={() => setSheet('picker')}><Plus className="w-4 h-4" aria-hidden="true" />Add exercise</Button>
+                    {!session.editing && <WorkoutSpotter onSetDetected={logSpokenSet} />}
+                </div>
+            </div>
+
+            {/* ── The one button that matters ── */}
+            <div className="px-4 pt-3 pb-safe space-y-3 border-t border-[var(--color-border-light)]" style={{ background: 'var(--color-surface-elevated)' }}>
+                {session.restEndsAt && (
+                    <RestBar
+                        endsAt={session.restEndsAt}
+                        total={session.restTotal}
+                        now={now}
+                        onDone={endRest}
+                        onAdjust={by => update({ ...session, restEndsAt: session.restEndsAt! + by * 1000, restTotal: Math.max(1, session.restTotal + by) })}
+                    />
+                )}
+                {current && values ? (
+                    <button type="button" onClick={logSet} disabled={!values.reps} className="w-full h-14 rounded-2xl text-lg font-bold text-white active:scale-[0.98] transition-transform focus-ring disabled:opacity-50" style={{ background: 'var(--color-primary-strong)' }}>
+                        {!values.reps ? 'Enter reps to log' : `${current.completed ? 'Update' : 'Log'} set ${setIndex + 1}: ${describeSet(ex, values)}`}
+                    </button>
+                ) : (
+                    <button type="button" onClick={() => setSheet(ex ? 'finish' : 'picker')} className="w-full h-14 rounded-2xl text-lg font-bold text-white focus-ring" style={{ background: 'var(--color-primary-strong)' }}>
+                        {ex ? 'Finish workout' : 'Add an exercise'}
+                    </button>
+                )}
+            </div>
+
+            {/* ── Sheets ── */}
+            {sheet === 'picker' && <ExercisePicker onSelect={name => update(addExercise(session, name))} onClose={() => setSheet(null)} />}
+            {historyFor && <ExerciseHistoryModal exerciseName={historyFor} onClose={() => setHistoryFor(null)} />}
+            <Modal isOpen={sheet === 'finish'} onClose={() => setSheet(null)} title={session.editing ? 'Save changes?' : done === total ? 'Finish workout?' : 'Finish early?'} size="sm">
+                <p className="text-[var(--color-text-secondary)]">
+                    {done === 0 ? 'No sets are logged yet.' : `${done} of ${total} sets done.${done < total ? ' The rest won’t be saved.' : ''}`}
+                </p>
+                <div className="mt-5 space-y-2">
+                    <Button fullWidth disabled={done === 0 || finishing} onClick={finish}>{finishing ? 'Saving…' : session.editing ? 'Save changes' : 'Finish workout'}</Button>
+                    <Button fullWidth variant="ghost" onClick={() => setSheet(null)}>Keep going</Button>
+                    <button type="button" onClick={() => setSheet('discard')} className="w-full tap-target text-sm font-semibold rounded-xl focus-ring" style={{ color: 'var(--color-danger-text)' }}>{session.editing ? 'Delete this workout' : 'Discard workout'}</button>
+                </div>
+            </Modal>
+            <Modal isOpen={sheet === 'discard'} onClose={() => setSheet(null)} title={session.editing ? 'Delete this workout?' : 'Discard this workout?'} size="sm">
+                <p className="text-[var(--color-text-secondary)]">{done > 0 ? `${done} logged set${done > 1 ? 's' : ''} will be deleted. This can’t be undone.` : 'Nothing has been logged yet.'}</p>
+                <div className="mt-5 space-y-2">
+                    <Button fullWidth variant="danger" onClick={discard}>{session.editing ? 'Delete workout' : 'Discard workout'}</Button>
+                    <Button fullWidth variant="ghost" onClick={() => setSheet(null)}>Keep it</Button>
+                </div>
+            </Modal>
         </main>
     );
 }

@@ -1,3 +1,4 @@
+import { hasFood } from '@/lib/nutrition-status';
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase-admin';
 import crypto from 'crypto';
@@ -946,15 +947,19 @@ async function logFood(userId: string, args: Record<string, unknown>, today: str
         protein: args.protein != null ? (args.protein as number) : (plannedMeal?.protein ?? 0),
         carbs:   args.carbs   != null ? (args.carbs   as number) : (plannedMeal?.carbs   ?? 0),
         fat:     args.fat     != null ? (args.fat     as number) : (plannedMeal?.fat     ?? 0),
+        // The server doesn't know the user's clock, so only stamp same-day entries
+        ...(date === today ? { logged_at: new Date().toISOString() } : {}),
     };
 
-    // Fetch existing log
-    const { data: existing } = await supabaseAdmin
+    // Fetch existing log. A failed read must stop here: carrying on would
+    // replace the whole day with this one item.
+    const { data: existing, error: readError } = await supabaseAdmin
         .from('daily_logs')
         .select('food_items,calories,protein_grams,carbs_grams,fat_grams')
         .eq('user_id', userId)
         .eq('date', date)
         .maybeSingle();
+    if (readError) throw readError;
 
     const items = [...((existing?.food_items as any[]) ?? []), item];
     // Items carry base macros plus an optional portion quantity ("1", ".3") —
@@ -982,7 +987,7 @@ async function logFood(userId: string, args: Record<string, unknown>, today: str
     const { error } = await supabaseAdmin
         .from('daily_logs')
         .upsert(
-            { user_id: userId, date, food_items: items, nutrition_logged: true, ...totals, updated_at: new Date().toISOString() },
+            { user_id: userId, date, food_items: items, ...(hasFood(existing) ? {} : { nutrition_logged: false }), ...totals, updated_at: new Date().toISOString() },
             { onConflict: 'user_id,date' }
         );
     if (error) throw error;

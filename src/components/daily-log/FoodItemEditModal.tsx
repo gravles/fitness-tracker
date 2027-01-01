@@ -1,14 +1,16 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { format } from 'date-fns';
+import { Minus, Plus } from 'lucide-react';
 import { useLanguage } from '@/components/LanguageProvider';
-import { Modal } from '@/components/ui';
+import { Button, Modal } from '@/components/ui';
 import { FoodItem } from '@/lib/api';
+import { itemQuantity } from '@/lib/food-merge';
 
 interface Props {
     item: FoodItem;
-    /** The day (yyyy-MM-dd) this entry currently lives on — anchors the time field */
+    /** The day (yyyy-MM-dd) this entry currently lives on */
     entryDate?: string;
     /** Show a date field and report moves to another day via onSave's targetDate */
     allowDateMove?: boolean;
@@ -17,184 +19,147 @@ interface Props {
     onClose: () => void;
 }
 
+type MacroKey = 'calories' | 'protein' | 'carbs' | 'fat';
+
+const num = (text: string) => {
+    const parsed = parseFloat(text.replace(',', '.'));
+    return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+};
+
+const fieldClass = 'w-full p-3 rounded-xl border text-sm font-semibold text-[var(--color-text)] bg-[var(--color-bg-subtle)] border-[var(--color-border)] focus-ring';
+const labelClass = 'block text-xs font-semibold mb-1 text-[var(--color-text-secondary)]';
+
 /**
- * Shared food-item editor (name, portion, quantity, macros, logged date/time) —
- * used by the daily-log NutritionSection and the Kinetic Eat timeline.
- * Macro inputs are per unit; the totals row shows the quantity-scaled result live.
+ * Food entry editor: portion first (the usual edit), then name, time and macros.
+ * Macros are per portion; the totals row shows the scaled result live.
+ * Numbers stay as text while typing so "0.35" and an empty field both work.
  */
 export function FoodItemEditModal({ item, entryDate, allowDateMove = false, onSave, onClose }: Props) {
     const { t } = useLanguage();
-    const [editForm, setEditForm] = useState<FoodItem>({ ...item, quantity: item.quantity || 1 });
-    const [dateStr, setDateStr] = useState(() =>
-        item.logged_at ? format(new Date(item.logged_at), 'yyyy-MM-dd') : (entryDate ?? '')
-    );
-    const [timeStr, setTimeStr] = useState(() =>
-        item.logged_at ? format(new Date(item.logged_at), 'HH:mm') : ''
-    );
+    const id = useId();
+    const [name, setName] = useState(item.name);
+    const [portion, setPortion] = useState(item.portion_estimate ?? '');
+    const [quantity, setQuantity] = useState(String(itemQuantity(item)));
+    const [macros, setMacros] = useState<Record<MacroKey, string>>({
+        calories: String(item.calories ?? 0),
+        protein: String(item.protein ?? 0),
+        carbs: String(item.carbs ?? 0),
+        fat: String(item.fat ?? 0),
+    });
+    const loggedAt = item.logged_at ? new Date(item.logged_at) : null;
+    // The day it is filed under wins over its timestamp: older re-logged entries
+    // carry another day's stamp, and must not move just because they were edited
+    const [date, setDate] = useState(entryDate ?? (loggedAt ? format(loggedAt, 'yyyy-MM-dd') : ''));
+    const [time, setTime] = useState(loggedAt ? format(loggedAt, 'HH:mm') : '');
 
-    const qty = (() => {
-        const q = parseFloat(String(editForm.quantity ?? 1));
-        return isNaN(q) ? 0 : q;
-    })();
-    const total = (perUnit: number | undefined) => Math.round((perUnit || 0) * qty);
+    const qty = num(quantity);
+    const total = (key: MacroKey) => Math.round(num(macros[key]) * qty);
+    const step = (by: number) => setQuantity(String(Math.max(0.25, Math.round((qty + by) * 100) / 100)));
 
     function handleSave() {
-        const updated: FoodItem = { ...editForm };
-        const anchorDate = dateStr || entryDate;
-        if (anchorDate && timeStr) {
-            updated.logged_at = new Date(`${anchorDate}T${timeStr}:00`).toISOString();
-        } else if (anchorDate && item.logged_at) {
-            // date may have changed with the time left as-is
-            updated.logged_at = new Date(`${anchorDate}T${format(new Date(item.logged_at), 'HH:mm:ss')}`).toISOString();
-        }
-        const moved = allowDateMove && !!entryDate && !!dateStr && dateStr !== entryDate;
-        onSave(updated, moved ? dateStr : undefined);
+        const updated: FoodItem = {
+            ...item,
+            name: name.trim() || item.name,
+            quantity: qty || 1,
+            calories: num(macros.calories),
+            protein: num(macros.protein),
+            carbs: num(macros.carbs),
+            fat: num(macros.fat),
+        };
+        if (portion.trim()) updated.portion_estimate = portion.trim();
+        else delete updated.portion_estimate;
+        if (date && time) updated.logged_at = new Date(`${date}T${time}:00`).toISOString();
+        onSave(updated, allowDateMove && entryDate && date && date !== entryDate ? date : undefined);
     }
 
+    const macroFields: { key: MacroKey; label: string }[] = [
+        { key: 'calories', label: t.nutrition.calPerUnit },
+        { key: 'protein', label: t.nutrition.proteinG },
+        { key: 'carbs', label: t.nutrition.carbsG },
+        { key: 'fat', label: t.nutrition.fatG },
+    ];
+
     return (
-        <Modal isOpen onClose={onClose} title={t.nutrition.editFoodItem} size="sm" sheet={false} zTier="top">
+        <Modal isOpen onClose={onClose} title={t.nutrition.editFoodItem} size="sm" zTier="top">
             <div className="space-y-4">
                 <div>
-                    <label className="block text-xs font-bold text-[var(--color-text-muted)] uppercase mb-1">{t.nutrition.name}</label>
-                    <input
-                        type="text"
-                        value={editForm.name}
-                        onChange={e => setEditForm({ ...editForm, name: e.target.value })}
-                        className="w-full p-3 bg-[var(--color-bg-subtle)] rounded-xl border border-[var(--color-border-light)] font-bold text-[var(--color-text)] outline-none"
-                        onFocus={e => { e.target.style.borderColor = 'var(--color-primary)'; }}
-                        onBlur={e => { e.target.style.borderColor = ''; }}
-                    />
+                    <label htmlFor={`${id}-qty`} className={labelClass}>{t.nutrition.quantity}</label>
+                    <div className="flex items-center gap-2">
+                        <button type="button" onClick={() => step(-0.5)} aria-label="Less" className="tap-target rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-subtle)] text-[var(--color-text)] w-12 h-12 focus-ring">
+                            <Minus className="w-5 h-5" aria-hidden="true" />
+                        </button>
+                        <input
+                            id={`${id}-qty`}
+                            type="number"
+                            inputMode="decimal"
+                            step="any"
+                            min="0"
+                            value={quantity}
+                            onChange={e => setQuantity(e.target.value)}
+                            onFocus={e => e.target.select()}
+                            className={`${fieldClass} text-center tabular-nums`}
+                        />
+                        <button type="button" onClick={() => step(0.5)} aria-label="More" className="tap-target rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-subtle)] text-[var(--color-text)] w-12 h-12 focus-ring">
+                            <Plus className="w-5 h-5" aria-hidden="true" />
+                        </button>
+                    </div>
+                    <div
+                        className="mt-2 flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl"
+                        style={{ background: 'var(--color-gold-muted)', border: '1px solid var(--color-gold-border)' }}
+                        aria-live="polite"
+                    >
+                        <span className="text-xs font-semibold" style={{ color: 'var(--color-gold-text)' }}>Total</span>
+                        <span className="text-xs font-semibold tabular-nums text-[var(--color-text)]">
+                            {total('calories')} kcal · {total('protein')}g P · {total('carbs')}g C · {total('fat')}g F
+                        </span>
+                    </div>
                 </div>
 
-                {/* Logged date & time */}
-                {(entryDate || item.logged_at) && (
+                <div>
+                    <label htmlFor={`${id}-name`} className={labelClass}>{t.nutrition.name}</label>
+                    <input id={`${id}-name`} type="text" value={name} onChange={e => setName(e.target.value)} className={fieldClass} />
+                </div>
+
+                {(entryDate || loggedAt) && (
                     <div className="grid grid-cols-2 gap-3">
-                        {allowDateMove ? (
+                        {allowDateMove && (
                             <div>
-                                <label className="block text-xs font-bold text-[var(--color-text-muted)] uppercase mb-1">Date</label>
-                                <input
-                                    type="date"
-                                    value={dateStr}
-                                    onChange={e => setDateStr(e.target.value)}
-                                    className="w-full p-3 bg-[var(--color-bg-subtle)] rounded-xl border border-[var(--color-border-light)] text-sm font-medium text-[var(--color-text)] outline-none"
-                                    onFocus={e => { e.target.style.borderColor = 'var(--color-primary)'; }}
-                                    onBlur={e => { e.target.style.borderColor = ''; }}
-                                />
-                            </div>
-                        ) : (
-                            <div>
-                                <label className="block text-xs font-bold text-[var(--color-text-muted)] uppercase mb-1">Date</label>
-                                <p className="p-3 text-sm font-medium text-[var(--color-text-muted)]">
-                                    {format(new Date(`${dateStr || entryDate}T00:00:00`), 'EEE, MMM d')}
-                                </p>
+                                <label htmlFor={`${id}-date`} className={labelClass}>Date</label>
+                                <input id={`${id}-date`} type="date" value={date} onChange={e => setDate(e.target.value)} className={fieldClass} />
                             </div>
                         )}
                         <div>
-                            <label className="block text-xs font-bold text-[var(--color-text-muted)] uppercase mb-1">Time</label>
-                            <input
-                                type="time"
-                                value={timeStr}
-                                onChange={e => setTimeStr(e.target.value)}
-                                className="w-full p-3 bg-[var(--color-bg-subtle)] rounded-xl border border-[var(--color-border-light)] text-sm font-medium text-[var(--color-text)] outline-none"
-                                onFocus={e => { e.target.style.borderColor = 'var(--color-primary)'; }}
-                                onBlur={e => { e.target.style.borderColor = ''; }}
-                            />
+                            <label htmlFor={`${id}-time`} className={labelClass}>Time</label>
+                            <input id={`${id}-time`} type="time" value={time} onChange={e => setTime(e.target.value)} className={fieldClass} />
                         </div>
                     </div>
                 )}
 
-                <div className="grid grid-cols-2 gap-3">
-                    <div>
-                        <label className="block text-xs font-bold text-[var(--color-text-muted)] uppercase mb-1">{t.nutrition.portionUnit}</label>
-                        <input
-                            type="text"
-                            value={editForm.portion_estimate || ''}
-                            onChange={e => setEditForm({ ...editForm, portion_estimate: e.target.value })}
-                            placeholder="e.g. 1 slice"
-                            className="w-full p-3 bg-[var(--color-bg-subtle)] rounded-xl border border-[var(--color-border-light)] text-sm text-[var(--color-text)] outline-none"
-                            onFocus={e => { e.target.style.borderColor = 'var(--color-primary)'; }}
-                            onBlur={e => { e.target.style.borderColor = ''; }}
-                        />
-                    </div>
-                    <div>
-                        <label className="block text-xs font-bold text-[var(--color-text-muted)] uppercase mb-1">{t.nutrition.quantity}</label>
-                        <input
-                            type="number"
-                            inputMode="decimal"
-                            step="0.1"
-                            value={editForm.quantity as number}
-                            onChange={e => setEditForm({ ...editForm, quantity: parseFloat(e.target.value) || 0 })}
-                            className="w-full p-3 bg-[var(--color-bg-subtle)] rounded-xl border border-[var(--color-border-light)] text-sm font-bold text-[var(--color-text)] outline-none"
-                            onFocus={e => { e.target.style.borderColor = 'var(--color-primary)'; }}
-                            onBlur={e => { e.target.style.borderColor = ''; }}
-                        />
-                    </div>
+                <div>
+                    <label htmlFor={`${id}-portion`} className={labelClass}>{t.nutrition.portionUnit}</label>
+                    <input id={`${id}-portion`} type="text" value={portion} onChange={e => setPortion(e.target.value)} placeholder="e.g. 1 slice" className={fieldClass} />
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
-                    <div>
-                        <label className="block text-xs font-bold uppercase mb-1" style={{ color: 'var(--chart-5)' }}>{t.nutrition.calPerUnit}</label>
-                        <input
-                            type="number"
-                            inputMode="decimal"
-                            value={editForm.calories}
-                            onChange={e => setEditForm({ ...editForm, calories: parseFloat(e.target.value) || 0 })}
-                            className="w-full p-3 rounded-xl border text-sm font-bold text-[var(--color-text)] bg-[var(--color-bg-subtle)] border-[var(--color-border)]"
-                        />
-                    </div>
-                    <div>
-                        <label className="block text-xs font-bold uppercase mb-1" style={{ color: 'var(--chart-1)' }}>{t.nutrition.proteinG}</label>
-                        <input
-                            type="number"
-                            inputMode="decimal"
-                            value={editForm.protein}
-                            onChange={e => setEditForm({ ...editForm, protein: parseFloat(e.target.value) || 0 })}
-                            className="w-full p-3 rounded-xl border text-sm font-bold text-[var(--color-text)] bg-[var(--color-bg-subtle)] border-[var(--color-border)]"
-                        />
-                    </div>
-                    <div>
-                        <label className="block text-xs font-bold uppercase mb-1" style={{ color: 'var(--color-warning)' }}>{t.nutrition.carbsG}</label>
-                        <input
-                            type="number"
-                            inputMode="decimal"
-                            value={editForm.carbs}
-                            onChange={e => setEditForm({ ...editForm, carbs: parseFloat(e.target.value) || 0 })}
-                            className="w-full p-3 rounded-xl border text-sm font-bold text-[var(--color-text)] bg-[var(--color-bg-subtle)] border-[var(--color-border)]"
-                        />
-                    </div>
-                    <div>
-                        <label className="block text-xs font-bold uppercase mb-1" style={{ color: 'var(--chart-3)' }}>{t.nutrition.fatG}</label>
-                        <input
-                            type="number"
-                            inputMode="decimal"
-                            value={editForm.fat}
-                            onChange={e => setEditForm({ ...editForm, fat: parseFloat(e.target.value) || 0 })}
-                            className="w-full p-3 rounded-xl border text-sm font-bold text-[var(--color-text)] bg-[var(--color-bg-subtle)] border-[var(--color-border)]"
-                        />
-                    </div>
+                    {macroFields.map(({ key, label }) => (
+                        <div key={key}>
+                            <label htmlFor={`${id}-${key}`} className={labelClass}>{label}</label>
+                            <input
+                                id={`${id}-${key}`}
+                                type="number"
+                                inputMode="decimal"
+                                step="any"
+                                min="0"
+                                value={macros[key]}
+                                onChange={e => setMacros(m => ({ ...m, [key]: e.target.value }))}
+                                onFocus={e => e.target.select()}
+                                className={`${fieldClass} tabular-nums`}
+                            />
+                        </div>
+                    ))}
                 </div>
 
-                {/* Live totals — macros scale proportionally with quantity */}
-                <div
-                    className="flex items-center justify-between px-3 py-2.5 rounded-xl text-center"
-                    style={{ background: 'var(--color-gold-muted)', border: '1px solid var(--color-gold-border)' }}
-                    aria-live="polite"
-                >
-                    <span className="text-[10px] font-bold uppercase tracking-wide" style={{ color: 'var(--color-gold-text)' }}>
-                        This entry ×{qty || 0}
-                    </span>
-                    <span className="text-xs font-bold tabular-nums" style={{ color: 'var(--color-text)' }}>
-                        {total(editForm.calories)} kcal · {total(editForm.protein)}g P · {total(editForm.carbs)}g C · {total(editForm.fat)}g F
-                    </span>
-                </div>
-
-                <button
-                    onClick={handleSave}
-                    className="w-full py-4 text-white rounded-xl font-bold hover:scale-[1.02] active:scale-95 transition-all shadow-lg mt-2"
-                    style={{ background: 'var(--color-navy)' }}
-                >
-                    {t.nutrition.saveChanges}
-                </button>
+                <Button fullWidth onClick={handleSave}>{t.nutrition.saveChanges}</Button>
             </div>
         </Modal>
     );

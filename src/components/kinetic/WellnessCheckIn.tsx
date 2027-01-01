@@ -8,7 +8,7 @@ import { Modal } from '@/components/ui';
 import { getDailyLog, getSettings, upsertDailyLog } from '@/lib/api';
 import { checkAndAwardBadges } from '@/lib/badges';
 import { haptics } from '@/lib/haptics';
-import { SubjectiveSection } from '@/components/daily-log/SubjectiveSection';
+import { SubjectiveSection, type Subjective } from '@/components/daily-log/SubjectiveSection';
 import { HabitsSection } from '@/components/daily-log/HabitsSection';
 
 /**
@@ -20,7 +20,7 @@ export function WellnessCheckIn({ stagger }: { stagger?: number }) {
   const dateStr = format(new Date(), 'yyyy-MM-dd');
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [subjective, setSubjective] = useState({ sleep: 3, energy: 3, motivation: 3, stress: 3, note: '' });
+  const [subjective, setSubjective] = useState<Subjective>({ sleep: null, energy: null, motivation: null, stress: null, note: '' });
   const [habits, setHabits] = useState<string[]>([]);
   const [availableHabits, setAvailableHabits] = useState<string[]>([]);
   const [loggedToday, setLoggedToday] = useState(false);
@@ -32,10 +32,10 @@ export function WellnessCheckIn({ stagger }: { stagger?: number }) {
         getSettings().catch(() => null),
       ]);
       setSubjective({
-        sleep: log?.sleep_quality ?? 3,
-        energy: log?.energy_level ?? 3,
-        motivation: log?.motivation_level ?? 3,
-        stress: log?.stress_level ?? 3,
+        sleep: log?.sleep_quality ?? null,
+        energy: log?.energy_level ?? null,
+        motivation: log?.motivation_level ?? null,
+        stress: log?.stress_level ?? null,
         note: log?.daily_note ?? '',
       });
       setHabits(log?.habits ?? []);
