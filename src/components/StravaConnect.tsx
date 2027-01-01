@@ -92,7 +92,7 @@ export function StravaConnect() {
                     <p className="text-xs text-[var(--color-text-muted)]">Automatically sync your runs and rides.</p>
                 </div>
                 {connected && (
-                    <span className="bg-[var(--color-success)]/10 text-[var(--color-success)] text-xs font-bold px-2 py-1 rounded-full flex items-center gap-1">
+                    <span className="bg-[var(--color-success)]/10 text-[var(--color-success-text)] text-xs font-bold px-2 py-1 rounded-full flex items-center gap-1">
                         <Check className="w-3 h-3" /> Connected
                     </span>
                 )}
@@ -103,7 +103,7 @@ export function StravaConnect() {
                     <button
                         onClick={handleSync}
                         disabled={syncing}
-                        className="flex-1 py-3 text-white rounded-xl font-bold flex items-center justify-center gap-2 active:scale-95 transition-all disabled:opacity-50"
+                        className="hit-area flex-1 py-3 text-white rounded-xl font-bold flex items-center justify-center gap-2 active:scale-95 transition-all disabled:opacity-50"
                         style={{ background: 'var(--color-navy)' }}
                     >
                         {syncing ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
@@ -115,7 +115,7 @@ export function StravaConnect() {
                             const { error } = await supabase.from('integrations').delete().eq('provider', 'strava');
                             if (!error) setConnected(false);
                         }}
-                        className="px-4 py-3 bg-red-500/10 text-[var(--color-danger)] rounded-xl font-bold hover:bg-red-500/20 transition-colors"
+                        className="hit-area px-4 py-3 bg-red-500/10 text-[var(--color-danger)] rounded-xl font-bold hover:bg-red-500/20 transition-colors"
                     >
                         Disconnect
                     </button>

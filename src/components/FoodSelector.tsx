@@ -1,340 +1,237 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { getFavoriteFoods, getRecentFoods, deleteFavoriteFood, createSavedMeal, getSavedMeals, deleteSavedMeal, incrementSavedMealUseCount, FavoriteFood, SavedMeal } from '@/lib/api';
+import { useEffect, useState } from 'react';
+import { Check, Loader2, Search, Trash2, X } from 'lucide-react';
+import { toast } from 'sonner';
+import {
+    createSavedMeal, deleteFavoriteFood, deleteSavedMeal, getFavoriteFoods, getRecentFoods, getSavedMeals, incrementSavedMealUseCount,
+    type FavoriteFood, type FoodItem, type SavedMeal,
+} from '@/lib/api';
 import { confirm } from '@/components/ConfirmDialog';
-import { Search, Check, Trash2, Loader2, X, BookMarked, UtensilsCrossed } from 'lucide-react';
-import { createPortal } from 'react-dom';
-import { Modal } from './ui/Modal';
+import { Button, LoadError, Modal, SegmentedTabs } from '@/components/ui';
+import { itemQuantity } from '@/lib/food-merge';
 
 interface FoodSelectorProps {
     onClose: () => void;
-    onSelect: (items: any[]) => void;
+    onSelect: (items: FoodItem[]) => void;
 }
 
+type Tab = 'recent' | 'favorites' | 'meals';
+
+const TABS: { value: Tab; label: string }[] = [
+    { value: 'favorites', label: 'Favorites' },
+    { value: 'recent', label: 'Recent' },
+    { value: 'meals', label: 'Meals' },
+];
+const EMPTY: Record<Tab, string> = {
+    recent: 'Foods you log will show up here.',
+    favorites: 'No favorites yet. Open the ⋯ menu on any logged food and choose Favorite.',
+    meals: 'No saved meals yet. Select two or more foods, then tap "Save as meal".',
+};
+
+const keyOf = (item: { name: string }) => item.name.trim().toLowerCase();
+const scaled = (item: FoodItem, key: 'calories' | 'protein') => Math.round((Number(item[key]) || 0) * itemQuantity(item));
+
+/** Pick anything eaten before. The selection carries across tabs and searches. */
 export function FoodSelector({ onClose, onSelect }: FoodSelectorProps) {
-    const [tab, setTab] = useState<'favorites' | 'recent' | 'meals'>('favorites');
+    const [chosenTab, setTab] = useState<Tab | null>(null);
     const [loading, setLoading] = useState(true);
-    const [savingMeal, setSavingMeal] = useState(false);
-    const [mealNamePrompt, setMealNamePrompt] = useState(false);
-    const [mealName, setMealName] = useState('');
+    const [failed, setFailed] = useState<Set<Tab>>(new Set());
     const [favorites, setFavorites] = useState<FavoriteFood[]>([]);
-    const [recent, setRecent] = useState<any[]>([]);
-    const [savedMeals, setSavedMeals] = useState<SavedMeal[]>([]);
+    const [recent, setRecent] = useState<FoodItem[]>([]);
+    const [meals, setMeals] = useState<SavedMeal[]>([]);
     const [search, setSearch] = useState('');
-    const [selected, setSelected] = useState<Set<string>>(new Set());
+    const [selected, setSelected] = useState<Map<string, FoodItem>>(new Map());
+    const [mealName, setMealName] = useState<string | null>(null); // null = not naming a meal
+    const [savingMeal, setSavingMeal] = useState(false);
 
-    useEffect(() => {
-        loadData();
-    }, [tab]);
-
-    // Clear selection when switching tabs
-    useEffect(() => {
-        setSelected(new Set());
-    }, [tab]);
-
-    async function loadData() {
-        setLoading(true);
-        try {
-            if (tab === 'favorites') {
-                const data = await getFavoriteFoods();
-                setFavorites(data || []);
-            } else if (tab === 'recent') {
-                const data = await getRecentFoods();
-                setRecent(data || []);
-            } else {
-                const data = await getSavedMeals();
-                setSavedMeals(data || []);
-            }
-        } catch (e) {
-            console.error('Error loading food data', e);
-        } finally {
-            setLoading(false);
-        }
+    async function load() {
+        // Each list stands alone: a failed one must not hide the others
+        const [fav, rec, saved] = await Promise.allSettled([getFavoriteFoods(), getRecentFoods(), getSavedMeals()]);
+        const bad = new Set<Tab>();
+        if (fav.status === 'fulfilled') setFavorites(fav.value ?? []); else bad.add('favorites');
+        if (rec.status === 'fulfilled') setRecent(rec.value ?? []); else bad.add('recent');
+        if (saved.status === 'fulfilled') setMeals(saved.value ?? []); else bad.add('meals');
+        setFailed(bad);
+        setLoading(false);
     }
+    useEffect(() => { load(); }, []);
 
-    async function handleDeleteFavorite(e: React.MouseEvent, id: string) {
-        e.stopPropagation();
-        if (!await confirm({ title: 'Remove Favorite', message: 'Remove from favorites?' })) return;
-        try {
-            await deleteFavoriteFood(id);
-            setFavorites(favorites.filter(f => f.id !== id));
-            setSelected(prev => { const next = new Set(prev); next.delete(id); return next; });
-        } catch (e) {
-            console.error('Error deleting favorite', e);
-        }
-    }
+    // Favorites first, unless there are none yet
+    const tab: Tab = chosenTab ?? (loading || favorites.length > 0 ? 'favorites' : 'recent');
 
-    function toggleItem(key: string) {
+    function toggle(item: FoodItem) {
         setSelected(prev => {
-            const next = new Set(prev);
-            if (next.has(key)) next.delete(key);
-            else next.add(key);
+            const next = new Map(prev);
+            if (!next.delete(keyOf(item))) next.set(keyOf(item), item);
             return next;
         });
     }
 
-    function handleConfirm() {
-        const items = tab === 'favorites' ? favorites : recent;
-        const picked = items.filter((item, idx) => selected.has(item.id ?? String(idx)));
-        if (picked.length > 0) onSelect(picked);
+    async function removeFavorite(item: FavoriteFood) {
+        if (!await confirm({ title: 'Remove favorite?', message: `${item.name} will no longer be in your favorites. Your log isn't affected.` })) return;
+        try {
+            await deleteFavoriteFood(item.id);
+            setFavorites(list => list.filter(f => f.id !== item.id));
+        } catch (e) {
+            console.error(e);
+            toast.error("Couldn't remove that favorite");
+        }
     }
 
-    const items = tab === 'favorites' ? favorites : recent;
-    const filtered = items.filter(i => i.name.toLowerCase().includes(search.toLowerCase()));
-    const filteredMeals = savedMeals.filter(m => m.name.toLowerCase().includes(search.toLowerCase()));
+    async function removeMeal(meal: SavedMeal) {
+        if (!await confirm({ title: 'Delete meal?', message: `Delete "${meal.name}"? Your log isn't affected.`, danger: true })) return;
+        try {
+            await deleteSavedMeal(meal.id);
+            setMeals(list => list.filter(m => m.id !== meal.id));
+        } catch (e) {
+            console.error(e);
+            toast.error("Couldn't delete that meal");
+        }
+    }
 
-    const [mounted, setMounted] = useState(false);
-    useEffect(() => {
-        setMounted(true);
-        return () => setMounted(false);
-    }, []);
+    async function saveMeal() {
+        const name = mealName?.trim();
+        if (!name) return;
+        setSavingMeal(true);
+        try {
+            await createSavedMeal(name, [...selected.values()]);
+            toast.success(`Saved "${name}"`);
+            setMealName(null);
+            setMeals(await getSavedMeals());
+        } catch (e) {
+            console.error(e);
+            toast.error("Couldn't save that meal");
+        } finally {
+            setSavingMeal(false);
+        }
+    }
 
-    if (!mounted) return null;
+    const matches = (i: { name: string }) => i.name.toLowerCase().includes(search.trim().toLowerCase());
+    const foods: FoodItem[] = (tab === 'favorites' ? favorites as unknown as FoodItem[] : recent).filter(matches);
+    const shownMeals = meals.filter(matches);
+    const isEmpty = tab === 'meals' ? shownMeals.length === 0 : foods.length === 0;
+    const total = [...selected.values()].reduce((sum, i) => sum + scaled(i, 'calories'), 0);
+    const deleteButton = 'tap-target shrink-0 rounded-xl focus-ring text-[var(--color-text-muted)]';
 
-    const content = (
-        <Modal isOpen onClose={onClose} aria-label="Select food" size="md" zTier="top" padding={false} className="flex flex-col max-h-[85dvh] overflow-hidden">
-                {/* Header */}
-                <div className="p-4 border-b border-[var(--color-border-light)] flex justify-between items-center bg-[var(--color-bg-subtle)] flex-shrink-0">
-                    <div className="flex bg-[var(--color-bg-muted)] p-1 rounded-lg">
-                        <button
-                            onClick={() => setTab('favorites')}
-                            className={`px-3 py-1.5 rounded-md text-sm font-bold transition-all ${tab === 'favorites' ? 'bg-[var(--color-surface-elevated)] shadow-sm text-[var(--color-danger)]' : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)]'}`}
-                        >
-                            Favorites
-                        </button>
-                        <button
-                            onClick={() => setTab('recent')}
-                            className={`px-3 py-1.5 rounded-md text-sm font-bold transition-all ${tab === 'recent' ? 'bg-[var(--color-surface-elevated)] shadow-sm' : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)]'}`}
-                            style={tab === 'recent' ? { color: 'var(--color-primary)' } : undefined}
-                        >
-                            Recent
-                        </button>
-                        <button
-                            onClick={() => setTab('meals')}
-                            className={`px-3 py-1.5 rounded-md text-sm font-bold transition-all ${tab === 'meals' ? 'bg-[var(--color-surface-elevated)] shadow-sm' : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)]'}`}
-                            style={tab === 'meals' ? { color: 'var(--color-success)' } : undefined}
-                        >
-                            Meals
-                        </button>
-                    </div>
-                    <button onClick={onClose}>
-                        <X className="w-5 h-5 text-[var(--color-text-muted)] hover:text-[var(--color-text)]" />
+    return (
+        <Modal isOpen onClose={onClose} aria-label="Select food" size="md" zTier="top" padding={false} className="flex flex-col h-[85dvh] overflow-hidden">
+            <div className="p-4 pb-3 space-y-3 border-b border-[var(--color-border-light)]">
+                <div className="flex items-center gap-2">
+                    <SegmentedTabs options={TABS} value={tab} onChange={setTab} aria-label="Food lists" className="flex-1" />
+                    <button type="button" onClick={onClose} aria-label="Close" className={deleteButton}>
+                        <X className="w-5 h-5" aria-hidden="true" />
                     </button>
                 </div>
-
-                {/* Search */}
-                <div className="px-4 py-3 bg-[var(--color-surface-elevated)] border-b border-[var(--color-border-light)] flex-shrink-0">
-                    <div className="relative">
-                        <Search className="absolute left-3 top-3 w-4 h-4 text-[var(--color-text-muted)]" />
-                        <input
-                            type="text"
-                            placeholder={`Search ${tab}...`}
-                            value={search}
-                            onChange={e => setSearch(e.target.value)}
-                            className="w-full pl-10 pr-4 py-2.5 bg-[var(--color-bg-subtle)] border border-[var(--color-border-light)] rounded-xl outline-none text-sm font-medium text-[var(--color-text)] placeholder:text-[var(--color-text-muted)]"
-                            onFocus={e => { e.target.style.borderColor = 'var(--color-primary)'; }}
-                            onBlur={e => { e.target.style.borderColor = ''; }}
-                            autoFocus
-                        />
-                    </div>
+                <div className="relative">
+                    <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--color-text-muted)]" aria-hidden="true" />
+                    <input
+                        type="search"
+                        aria-label="Search foods"
+                        placeholder="Search"
+                        value={search}
+                        onChange={e => setSearch(e.target.value)}
+                        className="w-full h-12 pl-10 pr-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-subtle)] text-[var(--color-text)] placeholder:text-[var(--color-text-muted)] focus-ring"
+                    />
                 </div>
+            </div>
 
-                {/* List */}
-                <div className="flex-1 overflow-y-auto p-2 space-y-1">
-                    {loading ? (
-                        <div className="py-10 flex justify-center text-[var(--color-text-muted)]">
-                            <Loader2 className="w-8 h-8 animate-spin" />
-                        </div>
-                    ) : tab === 'meals' ? (
-                        filteredMeals.length === 0 ? (
-                            <div className="py-10 text-center text-[var(--color-text-muted)] text-sm">
-                                {search ? 'No matches found.' : 'No saved meals yet. Select foods and tap "Save as Meal"!'}
-                            </div>
-                        ) : filteredMeals.map(meal => (
-                            <div
-                                key={meal.id}
-                                className="group flex justify-between items-center p-3 rounded-xl border transition-all"
-                                style={{ background: 'var(--color-bg-subtle)', borderColor: 'var(--color-border-light)' }}
-                            >
-                                <div className="flex items-center gap-3 flex-1 min-w-0">
-                                    <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: 'rgba(34,197,94,0.1)' }}>
-                                        <UtensilsCrossed className="w-4 h-4" style={{ color: 'var(--color-success)' }} />
-                                    </div>
-                                    <div className="flex-1 min-w-0">
-                                        <p className="font-bold text-sm text-[var(--color-text)] truncate">{meal.name}</p>
-                                        <p className="text-xs text-[var(--color-text-muted)]">
-                                            {meal.total_calories} kcal · {meal.total_protein}g P · {meal.food_items.length} items
-                                            {meal.use_count > 0 && <span className="ml-1 opacity-60">· used {meal.use_count}×</span>}
-                                        </p>
-                                    </div>
+            <div className="flex-1 overflow-y-auto overscroll-contain p-2">
+                {loading ? (
+                    <div className="py-10 flex justify-center"><Loader2 className="w-8 h-8 animate-spin text-[var(--color-text-muted)]" aria-label="Loading foods" /></div>
+                ) : failed.has(tab) ? (
+                    <LoadError onRetry={load} />
+                ) : isEmpty ? (
+                    <p className="px-6 py-10 text-center text-sm text-[var(--color-text-secondary)]">{search ? `Nothing matches "${search}".` : EMPTY[tab]}</p>
+                ) : tab === 'meals' ? (
+                    <ul>
+                        {shownMeals.map(meal => (
+                            <li key={meal.id} className="flex items-center gap-2 px-2 py-1.5">
+                                <div className="flex-1 min-w-0">
+                                    <p className="font-semibold text-[var(--color-text)] truncate">{meal.name}</p>
+                                    <p className="text-sm tabular-nums text-[var(--color-text-muted)]">{meal.total_calories} kcal · {meal.total_protein}g protein · {meal.food_items.length} items</p>
                                 </div>
-                                <div className="flex items-center gap-2 flex-shrink-0">
-                                    <button
-                                        onClick={async () => {
-                                            await incrementSavedMealUseCount(meal.id);
-                                            onSelect(meal.food_items);
-                                            onClose();
-                                        }}
-                                        className="px-3 py-1.5 rounded-lg text-xs font-bold text-white transition-opacity hover:opacity-80"
-                                        style={{ background: 'var(--color-success)' }}
-                                    >
-                                        Log
-                                    </button>
-                                    <button
-                                        onClick={async e => {
-                                            e.stopPropagation();
-                                            if (!await confirm({ title: 'Delete Meal', message: `Delete "${meal.name}"?` })) return;
-                                            await deleteSavedMeal(meal.id);
-                                            setSavedMeals(prev => prev.filter(m => m.id !== meal.id));
-                                        }}
-                                        className="w-7 h-7 rounded-full bg-red-50 text-[var(--color-danger)] flex items-center justify-center transition-all"
-                                    >
-                                        <Trash2 className="w-3.5 h-3.5" />
-                                    </button>
-                                </div>
-                            </div>
-                        ))
-                    ) : filtered.length === 0 ? (
-                        <div className="py-10 text-center text-[var(--color-text-muted)] text-sm">
-                            {search ? 'No matches found.' : tab === 'favorites' ? 'No favorites yet. Star items in your daily log!' : 'No recent history found.'}
-                        </div>
-                    ) : (
-                        filtered.map((item, idx) => {
-                            const key = item.id ?? String(idx);
-                            const isSelected = selected.has(key);
-                            return (
-                                <div
-                                    key={key}
-                                    onClick={() => toggleItem(key)}
-                                    className="group flex justify-between items-center p-3 rounded-xl cursor-pointer transition-all border"
-                                    style={{
-                                        background: isSelected ? 'var(--color-gold-muted)' : 'transparent',
-                                        borderColor: isSelected ? 'var(--color-gold)' : 'transparent',
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        incrementSavedMealUseCount(meal.id).catch(e => console.error('Use count not updated', e));
+                                        onSelect(meal.food_items);
                                     }}
-                                    onMouseEnter={e => {
-                                        if (!isSelected) (e.currentTarget as HTMLElement).style.background = 'var(--color-bg-subtle)';
-                                    }}
-                                    onMouseLeave={e => {
-                                        if (!isSelected) (e.currentTarget as HTMLElement).style.background = 'transparent';
-                                    }}
+                                    aria-label={`Log ${meal.name}`}
+                                    className="tap-target px-4 rounded-xl text-sm font-bold text-white focus-ring"
+                                    style={{ background: 'var(--color-primary-strong)' }}
                                 >
-                                    {/* Checkbox */}
-                                    <div
-                                        className="w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 mr-3 transition-all"
-                                        style={{
-                                            borderColor: isSelected ? 'var(--color-gold)' : 'var(--color-border)',
-                                            background: isSelected ? 'var(--color-gold)' : 'transparent',
-                                        }}
+                                    Log
+                                </button>
+                                <button type="button" onClick={() => removeMeal(meal)} aria-label={`Delete ${meal.name}`} className={deleteButton}>
+                                    <Trash2 className="w-4 h-4" aria-hidden="true" />
+                                </button>
+                            </li>
+                        ))}
+                    </ul>
+                ) : (
+                    <ul>
+                        {foods.map(item => {
+                            const on = selected.has(keyOf(item));
+                            return (
+                                <li key={item.id ?? keyOf(item)} className="flex items-center">
+                                    <button
+                                        type="button"
+                                        role="checkbox"
+                                        aria-checked={on}
+                                        onClick={() => toggle(item)}
+                                        className="flex-1 min-w-0 min-h-[56px] px-2 py-1.5 flex items-center gap-3 text-left rounded-xl focus-ring"
+                                        style={on ? { background: 'var(--color-gold-muted)' } : undefined}
                                     >
-                                        {isSelected && <Check className="w-3 h-3 text-white" strokeWidth={3} />}
-                                    </div>
-
-                                    {/* Info */}
-                                    <div className="flex-1 min-w-0">
-                                        <div className="font-bold text-[var(--color-text)] flex items-center gap-2">
-                                            <span className="truncate">{item.name}</span>
-                                            {tab === 'recent' && (
-                                                <span className="text-[10px] px-1.5 py-0.5 bg-[var(--color-bg-muted)] text-[var(--color-text-muted)] rounded-full flex-shrink-0">History</span>
-                                            )}
-                                        </div>
-                                        <div className="text-xs text-[var(--color-text-muted)] mt-0.5">
-                                            {Math.round(item.calories)} kcal • {Math.round(item.protein)}g P • {Math.round(item.carbs)}g C • {Math.round(item.fat)}g F
-                                            {item.portion_estimate && <span className="ml-2 opacity-60">• {item.portion_estimate}</span>}
-                                        </div>
-                                    </div>
-
-                                    {/* Delete (favorites only) */}
-                                    {tab === 'favorites' && (
-                                        <button
-                                            onClick={(e) => handleDeleteFavorite(e, item.id)}
-                                            className="w-8 h-8 rounded-full bg-red-50 text-[var(--color-danger)] flex items-center justify-center transition-all hover:bg-red-100 flex-shrink-0 ml-2"
+                                        <span
+                                            aria-hidden="true"
+                                            className="w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0"
+                                            style={{ borderColor: on ? 'var(--color-gold)' : 'var(--color-border)', background: on ? 'var(--color-gold)' : 'transparent' }}
                                         >
-                                            <Trash2 className="w-4 h-4" />
+                                            {on && <Check className="w-4 h-4" strokeWidth={3} style={{ color: 'var(--color-navy)' }} />}
+                                        </span>
+                                        <span className="min-w-0">
+                                            <span className="block font-semibold text-[var(--color-text)] truncate">{item.name}</span>
+                                            <span className="block text-sm tabular-nums text-[var(--color-text-muted)] truncate">
+                                                {[`${scaled(item, 'calories')} kcal`, `${scaled(item, 'protein')}g protein`, item.portion_estimate].filter(Boolean).join(' · ')}
+                                            </span>
+                                        </span>
+                                    </button>
+                                    {tab === 'favorites' && (
+                                        <button type="button" onClick={() => removeFavorite(item as unknown as FavoriteFood)} aria-label={`Remove ${item.name} from favorites`} className={deleteButton}>
+                                            <Trash2 className="w-4 h-4" aria-hidden="true" />
                                         </button>
                                     )}
-                                </div>
+                                </li>
                             );
-                        })
-                    )}
-                </div>
+                        })}
+                    </ul>
+                )}
+            </div>
 
-                {/* Footer — hidden on the Meals tab since each meal has its own Log button */}
-                {tab !== 'meals' && <div className="p-4 border-t border-[var(--color-border-light)] bg-[var(--color-surface-elevated)] flex-shrink-0 space-y-2">
-                    {/* Save as meal name prompt */}
-                    {mealNamePrompt && (
-                        <div className="flex gap-2 animate-in slide-in-from-bottom">
+            {selected.size > 0 && (
+                <div className="p-4 pb-safe space-y-2 border-t border-[var(--color-border-light)]">
+                    {mealName !== null ? (
+                        <form className="flex gap-2" onSubmit={e => { e.preventDefault(); saveMeal(); }}>
                             <input
-                                type="text"
+                                autoFocus
                                 value={mealName}
                                 onChange={e => setMealName(e.target.value)}
-                                placeholder="Meal name (e.g. Post-workout shake)"
-                                autoFocus
-                                className="flex-1 px-3 py-2.5 rounded-xl text-sm outline-none"
-                                style={{ background: 'var(--color-bg-subtle)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
-                                onKeyDown={async e => {
-                                    if (e.key === 'Enter' && mealName.trim()) {
-                                        setSavingMeal(true);
-                                        try {
-                                            const allItems = tab === 'favorites' ? favorites : recent;
-                                            const picked = allItems.filter((item, idx) => selected.has(item.id ?? String(idx)));
-                                            await createSavedMeal(mealName.trim(), picked);
-                                            const { toast } = await import('sonner');
-                                            toast.success(`"${mealName.trim()}" saved!`);
-                                            setMealNamePrompt(false);
-                                            setMealName('');
-                                        } catch { } finally { setSavingMeal(false); }
-                                    }
-                                    if (e.key === 'Escape') { e.stopPropagation(); setMealNamePrompt(false); setMealName(''); }
-                                }}
+                                onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); setMealName(null); } }}
+                                aria-label="Meal name"
+                                placeholder="Name this meal"
+                                className="flex-1 min-w-0 h-12 px-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-subtle)] text-[var(--color-text)] focus-ring"
                             />
-                            <button
-                                disabled={!mealName.trim() || savingMeal}
-                                onClick={async () => {
-                                    if (!mealName.trim()) return;
-                                    setSavingMeal(true);
-                                    try {
-                                        const allItems = tab === 'favorites' ? favorites : recent;
-                                        const picked = allItems.filter((item, idx) => selected.has(item.id ?? String(idx)));
-                                        await createSavedMeal(mealName.trim(), picked);
-                                        const { toast } = await import('sonner');
-                                        toast.success(`"${mealName.trim()}" saved!`);
-                                        setMealNamePrompt(false);
-                                        setMealName('');
-                                    } catch { } finally { setSavingMeal(false); }
-                                }}
-                                className="px-4 py-2.5 rounded-xl font-bold text-sm disabled:opacity-40"
-                                style={{ background: 'var(--color-gold)', color: 'white' }}
-                            >
-                                {savingMeal ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Save'}
-                            </button>
-                        </div>
+                            <Button type="submit" disabled={!mealName.trim() || savingMeal}>{savingMeal ? 'Saving…' : 'Save'}</Button>
+                        </form>
+                    ) : selected.size >= 2 && (
+                        <Button variant="ghost" fullWidth onClick={() => setMealName('')}>Save as meal</Button>
                     )}
-                    <div className="flex gap-2">
-                        <button
-                            onClick={handleConfirm}
-                            disabled={selected.size === 0}
-                            className="flex-1 py-3.5 rounded-xl font-bold text-white transition-all active:scale-[0.98] disabled:opacity-40"
-                            style={{ background: 'var(--color-primary)' }}
-                        >
-                            {selected.size === 0
-                                ? 'Tap items to select'
-                                : `Add ${selected.size} item${selected.size > 1 ? 's' : ''} to log`}
-                        </button>
-                        {selected.size >= 2 && !mealNamePrompt && (
-                            <button
-                                onClick={() => setMealNamePrompt(true)}
-                                className="px-4 rounded-xl font-bold transition-all active:scale-[0.98]"
-                                style={{ background: 'var(--color-gold-muted)', color: 'var(--color-gold)', border: '1px solid var(--color-gold)' }}
-                                title="Save selection as a reusable meal"
-                            >
-                                <BookMarked className="w-4 h-4" />
-                            </button>
-                        )}
-                    </div>
-                </div>}
+                    <Button fullWidth onClick={() => onSelect([...selected.values()])}>
+                        Add {selected.size} item{selected.size > 1 ? 's' : ''} · {total} kcal
+                    </Button>
+                </div>
+            )}
         </Modal>
     );
-
-    return createPortal(content, document.body);
 }

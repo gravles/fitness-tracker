@@ -160,14 +160,16 @@ export function MovementSection({
             <div className="flex gap-3 mb-6">
                 <button
                     onClick={() => setMovementCompleted(true)}
+                    aria-pressed={movementCompleted === true}
                     className={`flex-1 py-3.5 rounded-xl font-bold transition-all border-2 ${movementCompleted === true
-                        ? 'bg-[var(--color-primary)] border-[var(--color-primary)] text-white shadow-lg shadow-[var(--color-primary)]/20 scale-[1.02]'
+                        ? 'bg-[var(--color-primary-strong)] border-[var(--color-primary)] text-white shadow-lg shadow-[var(--color-primary)]/20 scale-[1.02]'
                         : 'bg-transparent border-[var(--color-border)] text-[var(--color-text-muted)] hover:border-[var(--color-primary)]/40 hover:text-[var(--color-text)]'}`}
                 >
                     {t.movement.yesIMoved}
                 </button>
                 <button
                     onClick={() => setMovementCompleted(false)}
+                    aria-pressed={movementCompleted === false}
                     className={`flex-1 py-3.5 rounded-xl font-bold transition-all border-2 ${movementCompleted === false
                         ? 'bg-[var(--color-text)] border-[var(--color-text)] text-[var(--color-bg)] shadow-lg scale-[1.02]'
                         : 'bg-transparent border-[var(--color-border)] text-[var(--color-text-muted)] hover:border-[var(--color-border)] hover:text-[var(--color-text)]'}`}
@@ -219,13 +221,13 @@ export function MovementSection({
                                             <div className="flex gap-2 justify-end">
                                                 <button
                                                     onClick={() => setEditingId(null)}
-                                                    className="px-3 py-1.5 text-[var(--color-text-muted)] hover:bg-[var(--color-bg-muted)] rounded-lg transition-colors flex items-center gap-1"
+                                                    className="hit-area px-3 py-1.5 text-[var(--color-text-muted)] hover:bg-[var(--color-bg-muted)] rounded-lg transition-colors flex items-center gap-1"
                                                 >
                                                     <X className="w-4 h-4" /> {t.common.cancel}
                                                 </button>
                                                 <button
                                                     onClick={handleSaveEdit}
-                                                    className="px-3 py-1.5 bg-[var(--color-primary)] text-white rounded-lg transition-colors flex items-center gap-1"
+                                                    className="hit-area px-3 py-1.5 bg-[var(--color-primary-strong)] text-white rounded-lg transition-colors flex items-center gap-1"
                                                 >
                                                     <Check className="w-4 h-4" /> {t.common.save}
                                                 </button>
@@ -241,7 +243,7 @@ export function MovementSection({
                                                     <div className="flex items-center gap-2">
                                                         <h4 className="font-bold text-[var(--color-text)]">{workout.activity_type}</h4>
                                                         {workout.source === 'strava' && (
-                                                            <span className="text-[10px] bg-orange-500/10 text-[var(--color-warning)] px-1.5 py-0.5 rounded-full font-bold">Strava</span>
+                                                            <span className="text-xs bg-orange-500/10 text-[var(--color-warning)] px-1.5 py-0.5 rounded-full font-bold">Strava</span>
                                                         )}
                                                     </div>
                                                     <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--color-text-muted)] mt-1">
@@ -270,7 +272,7 @@ export function MovementSection({
                                                 {partners.length > 0 && (
                                                     <button
                                                         onClick={() => setSharingWorkout(workout)}
-                                                        className="p-2 text-[var(--color-text-muted)] hover:text-[var(--color-primary)] hover:bg-[var(--color-primary)]/10 rounded-lg transition-colors"
+                                                        className="hit-area p-2 text-[var(--color-text-muted)] hover:text-[var(--color-primary)] hover:bg-[var(--color-primary)]/10 rounded-lg transition-colors"
                                                         title={t.partner.logShare.shareCta}
                                                         aria-label={`${t.partner.logShare.shareCta}: ${workout.activity_type}`}
                                                     >
@@ -279,21 +281,21 @@ export function MovementSection({
                                                 )}
                                                 <button
                                                     onClick={() => router.push(`/workout/active/${workout.id}`)}
-                                                    className="p-2 text-[var(--color-text-muted)] hover:text-[var(--color-primary)] hover:bg-[var(--color-primary)]/10 rounded-lg transition-colors"
+                                                    className="hit-area p-2 text-[var(--color-text-muted)] hover:text-[var(--color-primary)] hover:bg-[var(--color-primary)]/10 rounded-lg transition-colors"
                                                     title={t.movement.editSets}
                                                 >
                                                     <BarChart2 className="w-4 h-4" />
                                                 </button>
                                                 <button
                                                     onClick={() => handleEditWorkout(workout)}
-                                                    className="p-2 text-[var(--color-text-muted)] hover:text-[var(--color-primary)] hover:bg-[var(--color-primary)]/10 rounded-lg transition-colors"
+                                                    className="hit-area p-2 text-[var(--color-text-muted)] hover:text-[var(--color-primary)] hover:bg-[var(--color-primary)]/10 rounded-lg transition-colors"
                                                     title={t.movement.editDetails}
                                                 >
                                                     <Pencil className="w-4 h-4" />
                                                 </button>
                                                 <button
                                                     onClick={() => handleDeleteWorkout(workout.id!)}
-                                                    className="p-2 text-[var(--color-text-muted)] hover:text-[var(--color-danger)] hover:bg-red-500/10 rounded-lg transition-colors"
+                                                    className="hit-area p-2 text-[var(--color-text-muted)] hover:text-[var(--color-danger)] hover:bg-red-500/10 rounded-lg transition-colors"
                                                 >
                                                     <Trash2 className="w-4 h-4" />
                                                 </button>
@@ -319,7 +321,7 @@ export function MovementSection({
                                     >
                                         <preset.icon className="w-6 h-6 mb-1 text-[var(--color-primary)]" aria-hidden="true" />
                                         <span className="text-xs font-bold text-[var(--color-text)]">{preset.label}</span>
-                                        <span className="text-[10px] text-[var(--color-text-muted)]">{preset.duration}m</span>
+                                        <span className="text-xs text-[var(--color-text-muted)]">{preset.duration}m</span>
                                     </button>
                                 </div>
                             ))}
@@ -396,7 +398,7 @@ export function MovementSection({
                                                     type="button"
                                                     aria-pressed={on}
                                                     onClick={() => setTaggedIds(ids => on ? ids.filter(id => id !== p.id) : [...ids, p.id])}
-                                                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border transition-all"
+                                                    className="hit-area flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border transition-all"
                                                     style={on
                                                         ? { background: 'var(--color-gold-muted)', borderColor: 'var(--color-gold)', color: 'var(--color-gold-text)' }
                                                         : { background: 'var(--color-surface-elevated)', borderColor: 'var(--color-border)', color: 'var(--color-text-muted)' }}
@@ -412,7 +414,7 @@ export function MovementSection({
                             <button
                                 onClick={handleAddWorkout}
                                 disabled={!newWorkout.activity_type || localAdding}
-                                className="w-full py-3 bg-[var(--color-primary)] text-white rounded-xl font-bold shadow-lg shadow-[var(--color-primary)]/20 active:scale-95 transition-all disabled:opacity-50 disabled:shadow-none tap-target"
+                                className="w-full py-3 bg-[var(--color-primary-strong)] text-white rounded-xl font-bold shadow-lg shadow-[var(--color-primary)]/20 active:scale-95 transition-all disabled:opacity-50 disabled:shadow-none tap-target"
                             >
                                 {localAdding ? <Loader2 className="w-5 h-5 animate-spin mx-auto" /> : t.movement.addWorkout}
                             </button>

@@ -19,7 +19,7 @@
   --color-gold-text:   #8a661f;
 
   /* Primary */
-  --color-primary:       #2a6fd6;
+  --color-primary:       #2262c6;
   --color-primary-light: #4d89e2;
   --color-primary-dark:  #1f5ab4;
   --color-primary-muted: rgba(42, 111, 214, 0.10);
@@ -35,10 +35,11 @@
   --color-warning: #d97706;
   --color-danger:  #dc2626;
   --color-danger-text: #c01f1f;
+  --color-success-text: #166534;
 
   /* Charts — one hue per data series, tuned per mode */
-  --chart-1: #2a6fd6;
-  --chart-2: #0f9d76;
+  --chart-1: #2262c6;
+  --chart-2: #0b7a5b;
   --chart-3: #8a5cf6;
   --chart-4: #0ea5c4;
   --chart-5: #e07b39;
@@ -99,6 +100,7 @@ html.dark {
   /* Native date/time pickers, scrollbars and autofill follow the theme */
   color-scheme: dark;
   --color-danger-text: #f87171;
+  --color-success-text: #4ade80;
   --color-primary:       #5b9cf6;
   --color-primary-light: #7eb2f8;
   --color-primary-dark:  #3f82e8;
@@ -141,15 +143,15 @@ html.dark {
 /* Force light — overrides OS dark preference */
 html.light {
   color-scheme: light;
-  --color-primary:       #2a6fd6;
+  --color-primary:       #2262c6;
   --color-primary-light: #4d89e2;
   --color-primary-dark:  #1f5ab4;
   --color-primary-muted: rgba(42, 111, 214, 0.10);
 
   --color-gold-text: #8a661f;
 
-  --chart-1: #2a6fd6;
-  --chart-2: #0f9d76;
+  --chart-1: #2262c6;
+  --chart-2: #0b7a5b;
   --chart-3: #8a5cf6;
   --chart-4: #0ea5c4;
   --chart-5: #e07b39;
@@ -331,6 +333,20 @@ input,
 select,
 textarea {
   font-size: 16px !important;
+}
+
+/* Small-looking controls with a full 44px touch area */
+.hit-area {
+  position: relative;
+}
+.hit-area::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
 }
 
 /* The workout stepper numbers: large, and exempt from the 16px input rule above */

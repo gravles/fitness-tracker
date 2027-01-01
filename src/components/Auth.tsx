@@ -57,7 +57,7 @@ export function Auth() {
                                 border: '1px solid var(--color-gold-border)',
                             }}
                         >
-                            <Mail className="w-6 h-6" style={{ color: 'var(--color-gold)' }} />
+                            <Mail className="w-6 h-6" style={{ color: 'var(--color-gold-text)' }} />
                         </div>
 
                         <h1
@@ -109,7 +109,7 @@ export function Auth() {
                         <button
                             type="button"
                             onClick={() => { setSent(false); setOtp(''); }}
-                            className="w-full text-sm transition-colors flex items-center justify-center gap-2 py-2.5"
+                            className="hit-area w-full text-sm transition-colors flex items-center justify-center gap-2 py-2.5"
                             style={{ color: 'var(--color-text-muted)' }}
                             onMouseEnter={e => e.currentTarget.style.color = 'var(--color-text)'}
                             onMouseLeave={e => e.currentTarget.style.color = 'var(--color-text-muted)'}
@@ -156,7 +156,7 @@ export function Auth() {
                 <form onSubmit={handleSignIn} className="space-y-3">
                     <div>
                         <label
-                            className="block text-[10px] font-bold tracking-widest uppercase mb-2"
+                            className="block text-xs font-bold tracking-widest uppercase mb-2"
                             style={{ color: 'var(--color-text-muted)' }}
                         >
                             Email address

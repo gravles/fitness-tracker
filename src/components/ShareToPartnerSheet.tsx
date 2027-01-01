@@ -88,7 +88,7 @@ export function ShareToPartnerSheet({ open, onClose, itemType, payload }: ShareT
                                 <button
                                     key={p.id}
                                     onClick={() => setSelectedId(p.id)}
-                                    className={`w-full flex items-center gap-3 p-3 rounded-xl border text-left transition-all ${
+                                    className={`hit-area w-full flex items-center gap-3 p-3 rounded-xl border text-left transition-all ${
                                         selectedId === p.id
                                             ? 'border-[var(--color-gold)] bg-[var(--color-gold-muted)]'
                                             : 'border-[var(--color-border-light)] bg-[var(--color-bg-subtle)]'

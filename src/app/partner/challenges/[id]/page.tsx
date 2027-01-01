@@ -74,7 +74,7 @@ export default function ChallengeDetailPage() {
         <main className="min-h-screen bg-[var(--color-bg)] pb-24">
             <header className="sticky top-0 z-40 bg-[var(--color-surface)]/80 backdrop-blur-lg border-b border-[var(--color-border)]">
                 <div className="max-w-md mx-auto px-4 py-4 flex items-center justify-between">
-                    <Link href="/partner" className="p-2 -ml-2 rounded-full hover:bg-[var(--color-surface-elevated)]">
+                    <Link href="/partner" className="hit-area p-2 -ml-2 rounded-full hover:bg-[var(--color-surface-elevated)]">
                         <ChevronLeft className="w-5 h-5 text-[var(--color-text)]" />
                     </Link>
                     <h1 className="font-bold text-[var(--color-text)] truncate">{c?.name ?? '…'}</h1>
@@ -145,7 +145,7 @@ export default function ChallengeDetailPage() {
                                                         <p className="text-sm font-semibold text-[var(--color-text)] truncate">
                                                             {row.name || row.alias}
                                                             {row.isMe && (
-                                                                <span className="ml-1.5 text-[10px] font-bold px-1.5 py-0.5 rounded-full"
+                                                                <span className="ml-1.5 text-xs font-bold px-1.5 py-0.5 rounded-full"
                                                                     style={{ background: 'var(--color-gold-muted)', color: 'var(--color-gold-text)' }}>
                                                                     {t.partner.challenges.you}
                                                                 </span>
@@ -165,7 +165,7 @@ export default function ChallengeDetailPage() {
                                                         />
                                                     </div>
                                                     {row.status === 'invited' && (
-                                                        <p className="text-[10px] text-[var(--color-text-muted)] mt-1">Invited — not joined yet</p>
+                                                        <p className="text-xs text-[var(--color-text-muted)] mt-1">Invited — not joined yet</p>
                                                     )}
                                                 </div>
                                             </div>
@@ -177,7 +177,7 @@ export default function ChallengeDetailPage() {
 
                         {detail.myStatus === 'joined' && c.status !== 'completed' && (
                             <button
-                                className="w-full flex items-center justify-center gap-2 py-3 text-sm font-semibold"
+                                className="hit-area w-full flex items-center justify-center gap-2 py-3 text-sm font-semibold"
                                 style={{ color: 'var(--color-danger)' }}
                                 disabled={busy}
                                 onClick={() => handleAction(c.isCreator ? 'cancel' : 'leave')}

@@ -136,3 +136,41 @@ test('swiping an entry right duplicates it, without opening the editor', async (
     await expect.poll(() => backend.today().food_items.length).toBe(4);
     await expect(page.getByRole('dialog')).toHaveCount(0);
 });
+
+test('a usual is one tap, lands on now, and can be undone', async ({ page, backend }) => {
+    backend.today().food_items = [];
+    backend.today().calories = 0;
+    await page.goto('/nutrition');
+    await page.getByRole('button', { name: 'Log Whey Shake' }).click();
+    await expect.poll(() => backend.today().food_items.map(f => f.name)).toEqual(['Whey Shake']);
+    expect(Date.now() - Date.parse(backend.today().food_items[0].logged_at as string)).toBeLessThan(60_000);
+    await expect(page.getByRole('button', { name: 'Log Whey Shake' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await expect.poll(() => backend.today().food_items.length).toBe(0);
+});
+
+test('typed food is checked before it is logged', async ({ page, backend }) => {
+    await page.route('**/api/ai/**', route => route.fulfill({ json: {
+        intent: 'log_food', original: 'two eggs and a beer',
+        data: { items: [{ name: 'Eggs', calories: 140, protein: 12, carbs: 1, fat: 10 }, { name: 'Beer', calories: 150, protein: 1, carbs: 12, fat: 0, alcohol_units: 1 }] },
+    } }));
+    await openEat(page);
+    await page.getByRole('button', { name: 'Type what you ate' }).click();
+    await page.getByRole('dialog').getByRole('textbox').fill('two eggs and a beer');
+    await page.getByRole('dialog').getByRole('button').last().click();
+    const review = page.getByRole('dialog', { name: 'Does this look right?' });
+    await expect(review).toBeVisible();
+    expect(backend.today().food_items).toHaveLength(3);
+    // The sheet covers the nav, and Escape closes only the editor stacked on top of it
+    const box = (await review.boundingBox())!;
+    expect(Math.round(box.y + box.height)).toBe(page.viewportSize()!.height);
+    await review.getByRole('button', { name: 'Edit Eggs' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(2);
+    await page.keyboard.press('Escape');
+    await expect(review).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(1);
+    await review.getByRole('group', { name: 'Eggs portions' }).getByRole('button', { name: 'Half a portion more' }).click();
+    await review.getByRole('button', { name: 'Log 2 items · 360 kcal' }).click();
+    await expect.poll(() => backend.today().food_items.slice(3).map(f => [f.name, f.quantity])).toEqual([['Eggs', 1.5], ['Beer', undefined]]);
+    await expect.poll(() => backend.today().alcohol_drinks).toBe(1);
+});

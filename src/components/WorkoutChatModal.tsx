@@ -125,7 +125,7 @@ export function WorkoutChatModal({ isOpen, onClose, onSave, initialData }: Worko
                             <p className="text-xs opacity-60">Build a workout now · Full coaching in the Coach tab</p>
                         </div>
                     </div>
-                    <button onClick={onClose} className="p-1 hover:bg-white/10 rounded-full transition">
+                    <button onClick={onClose} className="hit-area p-1 hover:bg-white/10 rounded-full transition">
                         <X className="w-5 h-5" />
                     </button>
                 </div>
@@ -137,7 +137,7 @@ export function WorkoutChatModal({ isOpen, onClose, onSave, initialData }: Worko
                             <div
                                 className="max-w-[80%] p-3 rounded-2xl text-sm"
                                 style={m.role === 'user' ? {
-                                    background: 'var(--color-primary)',
+                                    background: 'var(--color-primary-strong)',
                                     color: 'white',
                                     borderRadius: '16px 16px 4px 16px'
                                 } : {
@@ -180,8 +180,8 @@ export function WorkoutChatModal({ isOpen, onClose, onSave, initialData }: Worko
                         <button
                             onClick={handleSave}
                             disabled={isSaving || isLoading}
-                            className="w-full py-3 text-white rounded-xl font-bold active:scale-95 transition-all disabled:opacity-50 flex justify-center items-center gap-2"
-                            style={{ background: 'var(--color-primary)' }}
+                            className="hit-area w-full py-3 text-white rounded-xl font-bold active:scale-95 transition-all disabled:opacity-50 flex justify-center items-center gap-2"
+                            style={{ background: 'var(--color-primary-strong)' }}
                         >
                             {isSaving ? <Loader2 className="w-5 h-5 animate-spin" /> : "Confirm & Log Workout"}
                         </button>
@@ -194,7 +194,7 @@ export function WorkoutChatModal({ isOpen, onClose, onSave, initialData }: Worko
                         <div className="flex gap-2">
                             <button
                                 onClick={toggleListening}
-                                className="p-3 rounded-full transition-all"
+                                className="hit-area p-3 rounded-full transition-all"
                                 style={isListening ? { background: 'var(--color-danger)', color: 'white' } : { background: 'var(--color-bg-subtle)', color: 'var(--color-text-muted)' }}
                             >
                                 {isListening ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
@@ -213,8 +213,8 @@ export function WorkoutChatModal({ isOpen, onClose, onSave, initialData }: Worko
                             <button
                                 onClick={() => handleSend(input)}
                                 disabled={!input.trim() || isLoading}
-                                className="p-3 text-white rounded-xl disabled:opacity-50 active:scale-95 transition-all"
-                                style={{ background: 'var(--color-primary)' }}
+                                className="hit-area p-3 text-white rounded-xl disabled:opacity-50 active:scale-95 transition-all"
+                                style={{ background: 'var(--color-primary-strong)' }}
                             >
                                 <Send className="w-5 h-5" />
                             </button>

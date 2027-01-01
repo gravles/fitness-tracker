@@ -22,10 +22,10 @@ export function getSmartAdvice(logs: DailyLog[], streak: number, settings?: { ta
     // 1. Check Streak Milestones
     if (streak >= 7) {
         const highStreakTips = [
-            { title: 'Unstoppable! 🔥', message: `You've been consistent for ${streak} days. Keep this momentum going!` },
-            { title: 'On Fire! 🚀', message: `${streak} day streak! You are absolutely crushing your goals.` },
-            { title: 'Habit Master 👑', message: `Consistency is key, and you've found it. ${streak} days strong!` },
-            { title: 'Consistency King 🏆', message: `Nothing stops you! ${streak} days in a row.` }
+            { title: 'Unstoppable!', message: `You've been consistent for ${streak} days. Keep this momentum going!` },
+            { title: 'On Fire!', message: `${streak} day streak! You are absolutely crushing your goals.` },
+            { title: 'Habit Master', message: `Consistency is key, and you've found it. ${streak} days strong!` },
+            { title: 'Consistency King', message: `Nothing stops you! ${streak} days in a row.` }
         ];
         const tip = highStreakTips[getDailyIndex(highStreakTips.length)];
         return { ...tip, type: 'success' };
@@ -33,9 +33,9 @@ export function getSmartAdvice(logs: DailyLog[], streak: number, settings?: { ta
 
     if (streak >= 3) {
         const buildingTips = [
-            { title: 'Heating Up! 🚀', message: '3+ days in a row! You are building a solid habit.' },
-            { title: 'Rolling! 🎲', message: 'Great consistency. Keep showing up!' },
-            { title: 'Momentum Builder 🏗️', message: 'You are laying the foundation for success.' }
+            { title: 'Heating Up!', message: '3+ days in a row! You are building a solid habit.' },
+            { title: 'Rolling!', message: 'Great consistency. Keep showing up!' },
+            { title: 'Momentum Builder', message: 'You are laying the foundation for success.' }
         ];
         const tip = buildingTips[getDailyIndex(buildingTips.length)];
         return { ...tip, type: 'success' };
@@ -49,16 +49,16 @@ export function getSmartAdvice(logs: DailyLog[], streak: number, settings?: { ta
         const daysSinceLastLog = differenceInDays(today, parseISO(lastLog.date));
         if (daysSinceLastLog > 1) {
             const recoveryTips = [
-                { title: 'We miss you! 👋', message: `It's been ${daysSinceLastLog} days. A small 10-minute walk can get you back on track.` },
-                { title: 'Fresh Start 🌱', message: 'Don\'t worry about the gap. Today is a new day to move.' },
-                { title: 'One Step 🦶', message: `Just one log today breaks the silence. You got this!` }
+                { title: 'We miss you!', message: `It's been ${daysSinceLastLog} days. A small 10-minute walk can get you back on track.` },
+                { title: 'Fresh Start', message: 'Don\'t worry about the gap. Today is a new day to move.' },
+                { title: 'One Step', message: `Just one log today breaks the silence. You got this!` }
             ];
             const tip = recoveryTips[getDailyIndex(recoveryTips.length)];
             return { ...tip, type: 'warning' };
         }
     } else {
         return {
-            title: 'Welcome! 👋',
+            title: 'Welcome!',
             message: 'Start your journey by logging your first activity today.',
             type: 'info'
         };
@@ -73,7 +73,7 @@ export function getSmartAdvice(logs: DailyLog[], streak: number, settings?: { ta
     if (isToday && currentProtein < targetProtein) {
         const remaining = targetProtein - currentProtein;
         return {
-            title: 'Protein Goal 🥩',
+            title: 'Protein Goal',
             message: `You need ${remaining}g more to hit your goal!`,
             type: 'info'
         };
@@ -81,11 +81,11 @@ export function getSmartAdvice(logs: DailyLog[], streak: number, settings?: { ta
 
     // 4. General Wellness / Fallback
     const generalTips = [
-        { title: 'Daily Tip 💡', message: 'Consistency beats intensity. Just show up today!' },
-        { title: 'Hydration check 💧', message: 'Have you had enough water today? It boosts performance.' },
-        { title: 'Recovery Mode 🛌', message: 'Sleep is when the magic happens. Prioritize 7-8 hours.' },
-        { title: 'Mindset 🧠', message: 'Focus on how you feel after the workout, not during.' },
-        { title: 'Sunshine ☀️', message: '10 minutes of morning sun sets your rhythm for the day.' }
+        { title: 'Daily Tip', message: 'Consistency beats intensity. Just show up today!' },
+        { title: 'Hydration check', message: 'Have you had enough water today? It boosts performance.' },
+        { title: 'Recovery Mode', message: 'Sleep is when the magic happens. Prioritize 7-8 hours.' },
+        { title: 'Mindset', message: 'Focus on how you feel after the workout, not during.' },
+        { title: 'Sunshine', message: '10 minutes of morning sun sets your rhythm for the day.' }
     ];
     const tip = generalTips[getDailyIndex(generalTips.length)];
     return { ...tip, type: 'info' };

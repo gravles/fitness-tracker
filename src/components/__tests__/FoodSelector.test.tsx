@@ -1,80 +1,57 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 
-// Mock the API
 vi.mock('@/lib/api', () => ({
-    getFavoriteFoods: vi.fn().mockResolvedValue([]),
-    getRecentFoods: vi.fn().mockResolvedValue([]),
-    addFavoriteFood: vi.fn().mockResolvedValue({ id: 'new-fav-id' }),
-    deleteFavoriteFood: vi.fn().mockResolvedValue(null),
+    getFavoriteFoods: vi.fn(),
+    getRecentFoods: vi.fn(),
+    getSavedMeals: vi.fn(),
+    incrementSavedMealUseCount: vi.fn().mockResolvedValue(undefined),
+    deleteFavoriteFood: vi.fn(),
+    deleteSavedMeal: vi.fn(),
+    createSavedMeal: vi.fn(),
 }));
 
 import { FoodSelector } from '../FoodSelector';
-import { getFavoriteFoods, getRecentFoods } from '@/lib/api';
+import * as api from '@/lib/api';
 
-const mockedGetFavoriteFoods = vi.mocked(getFavoriteFoods);
-const mockedGetRecentFoods = vi.mocked(getRecentFoods);
+const food = (name: string, calories: number) => ({ id: name, name, calories, protein: 10, carbs: 0, fat: 0 });
 
 describe('FoodSelector', () => {
-    const mockOnSelect = vi.fn();
-    const mockOnClose = vi.fn();
-
+    const onSelect = vi.fn();
     beforeEach(() => {
         vi.clearAllMocks();
-        mockOnSelect.mockClear();
-        mockOnClose.mockClear();
+        vi.mocked(api.getRecentFoods).mockResolvedValue([food('Bagel', 230)]);
+        vi.mocked(api.getFavoriteFoods).mockResolvedValue([food('Cheese', 70)] as never);
+        vi.mocked(api.getSavedMeals).mockResolvedValue([{ id: 'm', name: 'Lunch box', food_items: [food('Rice', 200)], total_calories: 200, total_protein: 10, use_count: 0 }] as never);
     });
 
-    it('renders loading state initially', () => {
-        render(<FoodSelector onSelect={mockOnSelect} onClose={mockOnClose} />);
-        // Component should render without crashing
-        expect(document.body).toBeDefined();
+    it('opens on favorites and keeps the selection across tabs', async () => {
+        render(<FoodSelector onSelect={onSelect} onClose={() => {}} />);
+        fireEvent.click(await screen.findByRole('checkbox', { name: /Cheese/ }));
+        fireEvent.click(screen.getByRole('tab', { name: 'Recent' }));
+        fireEvent.click(screen.getByRole('checkbox', { name: /Bagel/ }));
+        fireEvent.click(screen.getByRole('button', { name: 'Add 2 items · 300 kcal' }));
+        expect(onSelect.mock.calls[0][0].map((i: { name: string }) => i.name)).toEqual(['Cheese', 'Bagel']);
     });
 
-    it('displays favorites tab and history tab', async () => {
-        mockedGetFavoriteFoods.mockResolvedValueOnce([
-            { id: '1', name: 'Chicken Breast', calories: 200, protein: 45, carbs: 0, fat: 4, user_id: 'test', created_at: '' },
-        ]);
-        mockedGetRecentFoods.mockResolvedValueOnce([]);
-
-        render(<FoodSelector onSelect={mockOnSelect} onClose={mockOnClose} />);
-
-        // Should have tab buttons or sections
-        await waitFor(() => {
-            expect(mockedGetFavoriteFoods).toHaveBeenCalled();
-        });
+    it('logs a saved meal in one tap', async () => {
+        render(<FoodSelector onSelect={onSelect} onClose={() => {}} />);
+        fireEvent.click(screen.getByRole('tab', { name: 'Meals' }));
+        fireEvent.click(await screen.findByRole('button', { name: 'Log Lunch box' }));
+        expect(onSelect).toHaveBeenCalledWith([expect.objectContaining({ name: 'Rice' })]);
     });
 
-    it('calls onSelect when a food item is clicked', async () => {
-        const mockFavorites = [
-            {
-                id: '1',
-                name: 'Grilled Chicken',
-                calories: 250,
-                protein: 45,
-                carbs: 0,
-                fat: 8,
-                user_id: 'test',
-                created_at: ''
-            },
-        ];
-        mockedGetFavoriteFoods.mockResolvedValueOnce(mockFavorites);
-        mockedGetRecentFoods.mockResolvedValueOnce([]);
-
-        render(<FoodSelector onSelect={mockOnSelect} onClose={mockOnClose} />);
-
-        await waitFor(() => {
-            expect(mockedGetFavoriteFoods).toHaveBeenCalled();
-        });
+    it('opens on recent when there are no favorites', async () => {
+        vi.mocked(api.getFavoriteFoods).mockResolvedValue([]);
+        render(<FoodSelector onSelect={onSelect} onClose={() => {}} />);
+        expect(await screen.findByRole('checkbox', { name: /Bagel/ })).toBeInTheDocument();
     });
 
-    it('loads favorites on initial mount (starting tab)', async () => {
-        render(<FoodSelector onSelect={mockOnSelect} onClose={mockOnClose} />);
-
-        await waitFor(() => {
-            expect(mockedGetFavoriteFoods).toHaveBeenCalledTimes(1);
-        });
-        // Recent foods are NOT loaded until tab is switched
+    it('offers a retry for a list that failed, and keeps the others', async () => {
+        vi.mocked(api.getRecentFoods).mockRejectedValue(new Error('offline'));
+        render(<FoodSelector onSelect={onSelect} onClose={() => {}} />);
+        expect(await screen.findByRole('checkbox', { name: /Cheese/ })).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('tab', { name: 'Recent' }));
+        expect(screen.getByRole('button', { name: /retry/i })).toBeInTheDocument();
     });
 });
-

@@ -156,7 +156,7 @@ export default function SupplementsPage() {
                     onClick={() => setModal('new')}
                     aria-label="Add supplement or medication"
                     className="p-3 rounded-full transition-all active:scale-95 shadow-sm focus-ring tap-target"
-                    style={{ background: 'var(--color-primary)', color: 'white' }}
+                    style={{ background: 'var(--color-primary-strong)', color: 'white' }}
                 >
                     <Plus className="w-5 h-5" aria-hidden="true" />
                 </button>
@@ -174,7 +174,7 @@ export default function SupplementsPage() {
                         role="tab"
                         aria-selected={tab === key}
                         onClick={() => setTab(key)}
-                        className="flex-1 py-2 rounded-lg text-xs font-bold uppercase tracking-wide transition-all"
+                        className="hit-area flex-1 py-2 rounded-lg text-xs font-bold uppercase tracking-wide transition-all"
                         style={tab === key
                             ? { background: 'var(--color-surface-elevated)', color: 'var(--color-text)', boxShadow: 'var(--shadow-sm, 0 1px 2px rgb(0 0 0 / 0.08))' }
                             : { color: 'var(--color-text-muted)' }}
@@ -240,7 +240,7 @@ export default function SupplementsPage() {
                                                         <p className="font-bold text-sm text-[var(--color-text)] truncate">{supp.name}</p>
                                                         {supp.kind === 'medication' && (
                                                             <span
-                                                                className="px-1.5 py-px rounded-md text-[10px] font-bold flex-shrink-0"
+                                                                className="px-1.5 py-px rounded-md text-xs font-bold flex-shrink-0"
                                                                 style={{ background: 'var(--color-gold-muted)', color: 'var(--color-gold-text)' }}
                                                             >
                                                                 Rx
@@ -254,20 +254,20 @@ export default function SupplementsPage() {
                                                 <button
                                                     onClick={() => handleLogNow(supp)}
                                                     disabled={busyId === supp.id}
-                                                    className="flex-shrink-0 px-3 py-2 rounded-xl text-xs font-bold transition-all active:scale-95"
-                                                    style={{ background: 'var(--color-primary)', color: 'white' }}
+                                                    className="hit-area flex-shrink-0 px-3 py-2 rounded-xl text-xs font-bold transition-all active:scale-95"
+                                                    style={{ background: 'var(--color-primary-strong)', color: 'white' }}
                                                 >
                                                     {busyId === supp.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Log dose'}
                                                 </button>
                                             </div>
                                             <div className="flex items-center gap-4 text-xs font-semibold" style={{ color: 'var(--color-text-muted)' }}>
-                                                <button onClick={() => setModal(supp)} className="flex items-center gap-1 hover:text-[var(--color-text)]">
+                                                <button onClick={() => setModal(supp)} className="hit-area flex items-center gap-1 hover:text-[var(--color-text)]">
                                                     <Pencil className="w-3.5 h-3.5" aria-hidden="true" /> Edit
                                                 </button>
-                                                <button onClick={() => handleStop(supp)} className="flex items-center gap-1 hover:text-[var(--color-text)]">
+                                                <button onClick={() => handleStop(supp)} className="hit-area flex items-center gap-1 hover:text-[var(--color-text)]">
                                                     <CircleStop className="w-3.5 h-3.5" aria-hidden="true" /> Stop
                                                 </button>
-                                                <button onClick={() => handleDelete(supp)} className="flex items-center gap-1 hover:text-[var(--color-danger)]">
+                                                <button onClick={() => handleDelete(supp)} className="hit-area flex items-center gap-1 hover:text-[var(--color-danger)]">
                                                     <Trash2 className="w-3.5 h-3.5" aria-hidden="true" /> Delete
                                                 </button>
                                             </div>
@@ -290,7 +290,7 @@ export default function SupplementsPage() {
                                         style={{ borderColor: 'var(--color-border-light)', background: 'var(--color-surface-elevated)' }}
                                     >
                                         <span className="text-sm font-semibold text-[var(--color-text)]">Adherence · last {HISTORY_DAYS} days</span>
-                                        <span className="text-xl font-bold tabular-nums" style={{ color: 'var(--color-success)' }}>{overallAdherence}%</span>
+                                        <span className="text-xl font-bold tabular-nums" style={{ color: 'var(--color-success-text)' }}>{overallAdherence}%</span>
                                     </div>
                                 )}
                                 {historyDays.map(date => (
@@ -306,7 +306,7 @@ export default function SupplementsPage() {
                                                     style={{ borderColor: 'var(--color-border-light)', background: 'var(--color-bg-subtle)' }}
                                                 >
                                                     <div className="min-w-0 flex-1 flex items-center gap-2">
-                                                        {dose.status === 'taken' && <CheckCircle2 className="w-4 h-4 flex-shrink-0" style={{ color: 'var(--color-success)' }} aria-label="Taken" />}
+                                                        {dose.status === 'taken' && <CheckCircle2 className="w-4 h-4 flex-shrink-0" style={{ color: 'var(--color-success-text)' }} aria-label="Taken" />}
                                                         {dose.status === 'skipped' && <XCircle className="w-4 h-4 flex-shrink-0" style={{ color: 'var(--color-text-muted)' }} aria-label="Skipped" />}
                                                         {dose.status === 'planned' && <CalendarClock className="w-4 h-4 flex-shrink-0" style={{ color: dose.scheduled_date < today ? 'var(--color-danger)' : 'var(--color-text-muted)' }} aria-label={dose.scheduled_date < today ? 'Missed' : 'Planned'} />}
                                                         <span className="font-semibold text-[var(--color-text)] truncate">{dose.name}</span>
@@ -326,7 +326,7 @@ export default function SupplementsPage() {
                 </>
             )}
 
-            <p className="text-[11px] leading-snug text-center pt-2" style={{ color: 'var(--color-text-muted)' }}>
+            <p className="text-xs leading-snug text-center pt-2" style={{ color: 'var(--color-text-muted)' }}>
                 For personal tracking only — not medical advice. Follow your prescriber&apos;s directions.
             </p>
 
@@ -352,8 +352,8 @@ function EmptyState({ text, actionLabel, onAction }: { text: string; actionLabel
             {actionLabel && onAction && (
                 <button
                     onClick={onAction}
-                    className="px-4 py-2.5 rounded-xl text-sm font-bold transition-all active:scale-95"
-                    style={{ background: 'var(--color-primary)', color: 'white' }}
+                    className="hit-area px-4 py-2.5 rounded-xl text-sm font-bold transition-all active:scale-95"
+                    style={{ background: 'var(--color-primary-strong)', color: 'white' }}
                 >
                     {actionLabel}
                 </button>

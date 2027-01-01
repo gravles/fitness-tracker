@@ -103,13 +103,13 @@ export default function PartnerDetailPage() {
         <main className="min-h-screen bg-[var(--color-bg)] pb-24">
             <header className="sticky top-0 z-40 bg-[var(--color-surface)]/80 backdrop-blur-lg border-b border-[var(--color-border)]">
                 <div className="max-w-md mx-auto px-4 py-4 flex items-center justify-between">
-                    <Link href="/partner" className="p-2 -ml-2 rounded-full hover:bg-[var(--color-surface-elevated)]">
+                    <Link href="/partner" className="hit-area p-2 -ml-2 rounded-full hover:bg-[var(--color-surface-elevated)]">
                         <ChevronLeft className="w-5 h-5 text-[var(--color-text)]" />
                     </Link>
                     <h1 className="font-bold text-[var(--color-text)] truncate">{partnerName}</h1>
                     <div className="relative">
                         <button
-                            className="p-2 -mr-2 rounded-full hover:bg-[var(--color-surface-elevated)]"
+                            className="hit-area p-2 -mr-2 rounded-full hover:bg-[var(--color-surface-elevated)]"
                             onClick={() => setMenuOpen(!menuOpen)}
                             aria-label="Partnership options"
                         >
@@ -119,7 +119,7 @@ export default function PartnerDetailPage() {
                             <div className="absolute right-0 top-11 z-50 w-56 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-elevated)] shadow-lg overflow-hidden">
                                 {isPaused ? (
                                     <button
-                                        className="w-full flex items-center gap-2 px-4 py-3 text-sm text-[var(--color-text)] hover:bg-[var(--color-bg-subtle)]"
+                                        className="hit-area w-full flex items-center gap-2 px-4 py-3 text-sm text-[var(--color-text)] hover:bg-[var(--color-bg-subtle)]"
                                         disabled={busy}
                                         onClick={() => handleStatus('resume')}
                                     >
@@ -127,7 +127,7 @@ export default function PartnerDetailPage() {
                                     </button>
                                 ) : (
                                     <button
-                                        className="w-full flex items-center gap-2 px-4 py-3 text-sm text-[var(--color-text)] hover:bg-[var(--color-bg-subtle)]"
+                                        className="hit-area w-full flex items-center gap-2 px-4 py-3 text-sm text-[var(--color-text)] hover:bg-[var(--color-bg-subtle)]"
                                         disabled={busy}
                                         onClick={() => handleStatus('pause')}
                                     >
@@ -135,7 +135,7 @@ export default function PartnerDetailPage() {
                                     </button>
                                 )}
                                 <button
-                                    className="w-full flex items-center gap-2 px-4 py-3 text-sm text-[var(--color-danger)] hover:bg-[var(--color-bg-subtle)]"
+                                    className="hit-area w-full flex items-center gap-2 px-4 py-3 text-sm text-[var(--color-danger)] hover:bg-[var(--color-bg-subtle)]"
                                     disabled={busy}
                                     onClick={() => handleStatus('end')}
                                 >
@@ -175,7 +175,7 @@ export default function PartnerDetailPage() {
                                                 key={emoji}
                                                 disabled={nudgeSent}
                                                 onClick={() => handleNudge(emoji)}
-                                                className="flex-1 py-3 text-2xl rounded-xl border border-[var(--color-border-light)] bg-[var(--color-surface-elevated)] shadow-sm transition-all active:scale-[0.95] disabled:opacity-40"
+                                                className="hit-area flex-1 py-3 text-2xl rounded-xl border border-[var(--color-border-light)] bg-[var(--color-surface-elevated)] shadow-sm transition-all active:scale-[0.95] disabled:opacity-40"
                                             >
                                                 {emoji}
                                             </button>
@@ -232,7 +232,7 @@ export default function PartnerDetailPage() {
                                     </div>
                                     {summary.lastNote && (
                                         <Card padding="sm" elevated={false} className="mt-3">
-                                            <p className="text-[11px] font-medium text-[var(--color-text-muted)] mb-1">
+                                            <p className="text-xs font-medium text-[var(--color-text-muted)] mb-1">
                                                 {t.partner.dashboard.lastNote}
                                             </p>
                                             <p className="text-sm italic text-[var(--color-text-secondary)]">
@@ -328,7 +328,7 @@ export default function PartnerDetailPage() {
                                             <p className={`text-sm font-bold ${selected ? 'text-[var(--color-gold-text)]' : 'text-[var(--color-text)]'}`}>
                                                 {level === 'summary' ? t.partner.shareLevel.summary : t.partner.shareLevel.full}
                                             </p>
-                                            <p className="text-[11px] text-[var(--color-text-muted)] mt-1">
+                                            <p className="text-xs text-[var(--color-text-muted)] mt-1">
                                                 {level === 'summary' ? t.partner.shareLevel.summaryDesc : t.partner.shareLevel.fullDesc}
                                             </p>
                                         </button>

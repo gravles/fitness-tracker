@@ -70,7 +70,7 @@ export function CaptureTiles({ onNavigate, compact = false }: CaptureTilesProps)
           }}
         >
           <Icon className="w-[18px] h-[18px]" style={{ color: 'var(--color-gold-text)' }} aria-hidden="true" />
-          <span className="text-[10px] font-bold text-[var(--color-text-secondary)]">{label}</span>
+          <span className="text-xs font-bold text-[var(--color-text-secondary)]">{label}</span>
         </Link>
       ))}
     </div>

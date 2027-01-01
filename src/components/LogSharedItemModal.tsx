@@ -124,7 +124,7 @@ export function LogSharedItemModal({ item, onClose, onLogged }: LogSharedItemMod
                                     role="radio"
                                     aria-checked={portion === p.value}
                                     onClick={() => setPortion(p.value)}
-                                    className="py-2 rounded-xl text-sm font-bold border transition-all focus-ring"
+                                    className="hit-area py-2 rounded-xl text-sm font-bold border transition-all focus-ring"
                                     style={portion === p.value
                                         ? { background: 'var(--color-gold-muted)', borderColor: 'var(--color-gold)', color: 'var(--color-gold-text)' }
                                         : { background: 'var(--color-bg-subtle)', borderColor: 'var(--color-border-light)', color: 'var(--color-text)' }}
@@ -182,7 +182,7 @@ export function LogSharedItemModal({ item, onClose, onLogged }: LogSharedItemMod
                             className="p-3 rounded-xl flex items-start gap-2 text-sm"
                             style={{ background: 'var(--color-gold-muted)', color: 'var(--color-text)' }}
                         >
-                            <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" style={{ color: 'var(--color-gold)' }} aria-hidden="true" />
+                            <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" style={{ color: 'var(--color-gold-text)' }} aria-hidden="true" />
                             <p>{t.partner.logShare.duplicateWarning(duplicate.activity_type, duplicate.duration)}</p>
                         </div>
                     )}

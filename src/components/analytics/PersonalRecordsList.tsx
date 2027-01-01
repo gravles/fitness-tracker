@@ -35,7 +35,7 @@ export function PersonalRecordsList() {
         <section className="bg-[var(--color-surface-elevated)] p-6 rounded-2xl border border-[var(--color-border-light)] shadow-sm">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
                 <div className="flex items-center gap-2">
-                    <Trophy className="w-5 h-5" style={{ color: 'var(--color-gold)' }} />
+                    <Trophy className="w-5 h-5" style={{ color: 'var(--color-gold-text)' }} />
                     <h3 className="font-bold text-lg text-[var(--color-text)]">Personal Records</h3>
                 </div>
                 <input
@@ -62,7 +62,7 @@ export function PersonalRecordsList() {
                             <div
                                 className="w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs"
                                 style={i < 3
-                                    ? { background: 'var(--color-gold-muted)', color: 'var(--color-gold)' }
+                                    ? { background: 'var(--color-gold-muted)', color: 'var(--color-gold-text)' }
                                     : { background: 'var(--color-surface-elevated)', color: 'var(--color-text-muted)', border: '1px solid var(--color-border)' }
                                 }
                             >

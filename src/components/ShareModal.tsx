@@ -119,7 +119,7 @@ export function ShareModal({ isOpen, onClose, type, data }: ShareModalProps) {
                             <button
                                 onClick={handleGenerateLink}
                                 disabled={loading}
-                                className="w-full py-3 bg-[var(--color-primary)] text-white rounded-xl font-bold flex items-center justify-center gap-2 disabled:opacity-50"
+                                className="hit-area w-full py-3 bg-[var(--color-primary-strong)] text-white rounded-xl font-bold flex items-center justify-center gap-2 disabled:opacity-50"
                             >
                                 {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Share2 className="w-5 h-5" />}
                                 Generate Share Link
@@ -136,9 +136,9 @@ export function ShareModal({ isOpen, onClose, type, data }: ShareModalProps) {
                                     />
                                     <button
                                         onClick={handleCopy}
-                                        className="px-4 py-2 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl flex items-center gap-1 text-[var(--color-text)]"
+                                        className="hit-area px-4 py-2 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl flex items-center gap-1 text-[var(--color-text)]"
                                     >
-                                        {copied ? <Check className="w-4 h-4 text-[var(--color-success)]" /> : <Copy className="w-4 h-4" />}
+                                        {copied ? <Check className="w-4 h-4 text-[var(--color-success-text)]" /> : <Copy className="w-4 h-4" />}
                                     </button>
                                 </div>
 
@@ -147,7 +147,7 @@ export function ShareModal({ isOpen, onClose, type, data }: ShareModalProps) {
                                     {typeof navigator !== 'undefined' && 'share' in navigator && (
                                         <button
                                             onClick={handleNativeShare}
-                                            className="flex-1 py-3 bg-[var(--color-primary)] text-white rounded-xl font-medium flex items-center justify-center gap-2"
+                                            className="hit-area flex-1 py-3 bg-[var(--color-primary-strong)] text-white rounded-xl font-medium flex items-center justify-center gap-2"
                                         >
                                             <Share2 className="w-4 h-4" />
                                             Share
@@ -155,7 +155,7 @@ export function ShareModal({ isOpen, onClose, type, data }: ShareModalProps) {
                                     )}
                                     <button
                                         onClick={handleTwitterShare}
-                                        className="flex-1 py-3 bg-sky-500 text-white rounded-xl font-medium flex items-center justify-center gap-2"
+                                        className="hit-area flex-1 py-3 bg-sky-500 text-white rounded-xl font-medium flex items-center justify-center gap-2"
                                     >
                                         <Twitter className="w-4 h-4" />
                                         Tweet

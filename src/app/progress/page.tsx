@@ -130,13 +130,13 @@ export default function ProgressPage() {
             {/* Header */}
             <header className="sticky top-0 z-40 bg-[var(--color-surface)]/80 backdrop-blur-lg border-b border-[var(--color-border)]">
                 <div className="max-w-md mx-auto px-4 py-4 flex items-center justify-between">
-                    <Link href="/" className="p-2 -ml-2 rounded-full hover:bg-[var(--color-surface-elevated)]">
+                    <Link href="/" className="hit-area p-2 -ml-2 rounded-full hover:bg-[var(--color-surface-elevated)]">
                         <ChevronLeft className="w-5 h-5 text-[var(--color-text)]" />
                     </Link>
                     <h1 className="font-bold text-[var(--color-text)]">Progress Photos</h1>
                     <button
                         onClick={() => setShowUploadModal(true)}
-                        className="p-2 -mr-2 rounded-full bg-[var(--color-primary)] text-white"
+                        className="hit-area p-2 -mr-2 rounded-full bg-[var(--color-primary-strong)] text-white"
                     >
                         <Plus className="w-5 h-5" />
                     </button>
@@ -159,7 +159,7 @@ export default function ProgressPage() {
                         </p>
                         <button
                             onClick={() => setShowUploadModal(true)}
-                            className="px-6 py-3 bg-[var(--color-primary)] text-white rounded-xl font-bold"
+                            className="hit-area px-6 py-3 bg-[var(--color-primary-strong)] text-white rounded-xl font-bold"
                         >
                             Add First Photo
                         </button>
@@ -174,8 +174,8 @@ export default function ProgressPage() {
                                 </span>
                                 <button
                                     onClick={() => setCompareMode(!compareMode)}
-                                    className={`px-3 py-1 rounded-full text-sm font-medium transition-colors ${compareMode
-                                        ? 'bg-[var(--color-primary)] text-white'
+                                    className={`hit-area px-3 py-1 rounded-full text-sm font-medium transition-colors ${compareMode
+                                        ? 'bg-[var(--color-primary-strong)] text-white'
                                         : 'bg-[var(--color-surface-elevated)] text-[var(--color-text)]'
                                         }`}
                                 >
@@ -360,7 +360,7 @@ export default function ProgressPage() {
                             {uploadFile && uploadPreviewUrl ? (
                                 <button
                                     onClick={() => galleryInputRef.current?.click()}
-                                    className="w-full aspect-video border-2 border-dashed border-[var(--color-border)] rounded-xl flex flex-col items-center justify-center gap-2 hover:border-[var(--color-primary)] transition-colors overflow-hidden"
+                                    className="hit-area w-full aspect-video border-2 border-dashed border-[var(--color-border)] rounded-xl flex flex-col items-center justify-center gap-2 hover:border-[var(--color-primary)] transition-colors overflow-hidden"
                                 >
                                     <img
                                         src={uploadPreviewUrl}
@@ -372,14 +372,14 @@ export default function ProgressPage() {
                                 <div className="grid grid-cols-2 gap-3">
                                     <button
                                         onClick={() => cameraInputRef.current?.click()}
-                                        className="aspect-square border-2 border-dashed border-[var(--color-border)] rounded-xl flex flex-col items-center justify-center gap-2 hover:border-[var(--color-primary)] transition-colors"
+                                        className="hit-area aspect-square border-2 border-dashed border-[var(--color-border)] rounded-xl flex flex-col items-center justify-center gap-2 hover:border-[var(--color-primary)] transition-colors"
                                     >
                                         <Camera className="w-8 h-8 text-[var(--color-text-muted)]" />
                                         <span className="text-sm text-[var(--color-text-muted)]">Take Photo</span>
                                     </button>
                                     <button
                                         onClick={() => galleryInputRef.current?.click()}
-                                        className="aspect-square border-2 border-dashed border-[var(--color-border)] rounded-xl flex flex-col items-center justify-center gap-2 hover:border-[var(--color-primary)] transition-colors"
+                                        className="hit-area aspect-square border-2 border-dashed border-[var(--color-border)] rounded-xl flex flex-col items-center justify-center gap-2 hover:border-[var(--color-primary)] transition-colors"
                                     >
                                         <ImageIcon className="w-8 h-8 text-[var(--color-text-muted)]" />
                                         <span className="text-sm text-[var(--color-text-muted)]">Choose from Gallery</span>
@@ -425,7 +425,7 @@ export default function ProgressPage() {
                             <button
                                 onClick={handleUpload}
                                 disabled={!uploadFile || uploading}
-                                className="w-full py-3 bg-[var(--color-primary)] text-white rounded-xl font-bold flex items-center justify-center gap-2 disabled:opacity-50"
+                                className="hit-area w-full py-3 bg-[var(--color-primary-strong)] text-white rounded-xl font-bold flex items-center justify-center gap-2 disabled:opacity-50"
                             >
                                 {uploading ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Save Photo'}
                             </button>

@@ -124,7 +124,7 @@ export function FeatureTutorial({ onClose, forceOpen }: FeatureTutorialProps) {
                     <div className="flex justify-between items-center pt-2">
                         <button
                             onClick={() => step > 0 && setStep(step - 1)}
-                            className={`p-3 rounded-full hover:bg-[var(--color-bg-subtle)] transition ${step === 0 ? 'invisible' : ''}`}
+                            className={`hit-area p-3 rounded-full hover:bg-[var(--color-bg-subtle)] transition ${step === 0 ? 'invisible' : ''}`}
                         >
                             <ChevronLeft className="w-6 h-6 text-[var(--color-text-muted)]" />
                         </button>
@@ -137,7 +137,7 @@ export function FeatureTutorial({ onClose, forceOpen }: FeatureTutorialProps) {
                                     handleClose();
                                 }
                             }}
-                            className="text-white px-8 py-3 rounded-xl font-bold shadow-lg active:scale-95 transition-all flex items-center gap-2"
+                            className="hit-area text-white px-8 py-3 rounded-xl font-bold shadow-lg active:scale-95 transition-all flex items-center gap-2"
                             style={{ background: 'var(--color-navy)' }}
                         >
                             {step === steps.length - 1 ? "Let's Go!" : "Next"} <ChevronRight className="w-4 h-4" />

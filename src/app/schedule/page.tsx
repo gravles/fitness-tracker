@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { confirm } from '@/components/ConfirmDialog';
-import { LoadError, Modal } from '@/components/ui';
+import { LoadError, Modal, SegmentedTabs } from '@/components/ui';
 import { getScheduledWorkouts, deleteScheduledWorkout, skipScheduledWorkout, updateScheduledWorkout, ScheduledWorkout } from '@/lib/schedule-api';
 import { getProgramSessionsForRange, skipProgramSession, updateProgramSession, ProgramSession, SessionType } from '@/lib/program-api';
 import { getTemplates, createTemplate, deleteTemplate, updateTemplate, WorkoutTemplate } from '@/lib/workout-api';
@@ -23,6 +23,7 @@ import { useTabParam } from '@/lib/useTabParam';
 import Link from 'next/link';
 import { haptics } from '@/lib/haptics';
 import { useLanguage } from '@/components/LanguageProvider';
+import { UpNextCard } from '@/components/kinetic/UpNextCard';
 import { TodayActivitySection } from '@/components/kinetic/workout/TodayActivitySection';
 
 type Tab = 'schedule' | 'templates' | 'discover' | 'programs';
@@ -411,7 +412,7 @@ export default function WorkoutHubPage() {
                         <button
                             onClick={handleSyncStrava}
                             disabled={syncingStrava}
-                            className="flex items-center gap-1.5 px-3.5 py-2 rounded-full font-medium transition-kinetic active:scale-[0.98] disabled:opacity-50 focus-ring"
+                            className="hit-area flex items-center gap-1.5 px-3.5 py-2 rounded-full font-medium transition-kinetic active:scale-[0.98] disabled:opacity-50 focus-ring"
                             style={{ background: 'var(--color-bg-subtle)', color: 'var(--color-text-muted)', border: '1px solid var(--color-border-light)' }}
                             title="Sync Strava"
                         >
@@ -422,9 +423,9 @@ export default function WorkoutHubPage() {
                         </button>
                         <button
                             onClick={() => { setSelectedDate(new Date()); setShowScheduleModal(true); }}
-                            className="flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-bold text-white transition-kinetic active:scale-[0.98] focus-ring"
+                            className="hit-area flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-bold text-white transition-kinetic active:scale-[0.98] focus-ring"
                             style={{
-                                background: 'var(--color-primary)',
+                                background: 'var(--color-primary-strong)',
                                 boxShadow: '0 6px 20px rgba(91, 156, 246, 0.3)',
                             }}
                         >
@@ -436,9 +437,9 @@ export default function WorkoutHubPage() {
                 {activeTab === 'templates' && (
                     <button
                         onClick={openCreateModal}
-                        className="flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-bold text-white transition-kinetic active:scale-[0.98] focus-ring"
+                        className="hit-area flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-bold text-white transition-kinetic active:scale-[0.98] focus-ring"
                         style={{
-                            background: 'var(--color-primary)',
+                            background: 'var(--color-primary-strong)',
                             boxShadow: '0 6px 20px rgba(91, 156, 246, 0.3)',
                         }}
                     >
@@ -448,64 +449,17 @@ export default function WorkoutHubPage() {
                 )}
             </header>
 
-            {/* AI Coach CTA — same gold-tint banner as the Home coach strip */}
-            <Link
-                href="/coach"
-                className="flex items-center justify-between px-3.5 py-3 transition-kinetic active:scale-[0.98] focus-ring"
-                style={{
-                    background: 'color-mix(in srgb, var(--color-gold) 8%, transparent)',
-                    border: '1px solid color-mix(in srgb, var(--color-gold) 25%, transparent)',
-                    borderRadius: 'var(--radius-card)',
-                }}
-            >
-                <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: 'var(--color-gold-muted)' }}>
-                        <Bot className="w-4 h-4" style={{ color: 'var(--color-gold-text)' }} aria-hidden="true" />
-                    </div>
-                    <div>
-                        <p className="font-bold text-sm leading-tight" style={{ color: 'var(--color-text)' }}>AI Coach</p>
-                        <p className="text-xs leading-tight" style={{ color: 'var(--color-text-secondary)' }}>Personalised plans &amp; weekly insights</p>
-                    </div>
-                </div>
-                <ChevronRight className="w-4 h-4 flex-shrink-0" style={{ color: 'var(--color-text-muted)' }} aria-hidden="true" />
-            </Link>
-
-            {/* Tabs — Kinetic segmented pill */}
-            <div
-                className="flex rounded-full p-1"
-                style={{ background: 'var(--color-bg-muted)', border: '1px solid var(--color-border-light)' }}
-                role="tablist"
-                aria-label="Workout hub sections"
-            >
-                {(['schedule', 'templates', 'discover', 'programs'] as Tab[]).map((tab) => {
-                    const labels = { schedule: 'Schedule', templates: 'Templates', discover: 'Discover', programs: 'Programs' };
-                    const icons = { schedule: Calendar, templates: LayoutGrid, discover: Sparkles, programs: Trophy };
-                    const Icon = icons[tab];
-                    const active = activeTab === tab;
-                    return (
-                        <button
-                            key={tab}
-                            onClick={() => { haptics.tap(); setActiveTab(tab); }}
-                            role="tab"
-                            aria-selected={active}
-                            className="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-full transition-kinetic text-sm"
-                            style={
-                                active
-                                    ? {
-                                        background: 'var(--color-gold-muted)',
-                                        border: '1px solid var(--color-gold-border)',
-                                        color: 'var(--color-gold-text)',
-                                        fontWeight: 700,
-                                    }
-                                    : { color: 'var(--color-text-muted)', border: '1px solid transparent', fontWeight: 500 }
-                            }
-                        >
-                            <Icon className="w-4 h-4 max-[380px]:hidden" aria-hidden="true" />
-                            {labels[tab]}
-                        </button>
-                    );
-                })}
-            </div>
+            <SegmentedTabs
+                aria-label="Workout sections"
+                options={[
+                    { value: 'schedule', label: 'Schedule', icon: Calendar },
+                    { value: 'templates', label: 'Templates', icon: LayoutGrid },
+                    { value: 'discover', label: 'Discover', icon: Sparkles },
+                    { value: 'programs', label: 'Programs', icon: Trophy },
+                ]}
+                value={activeTab}
+                onChange={setActiveTab}
+            />
 
             {/* Page-load failure (distinguishes network errors from empty states) */}
             {loadError && !loading && <LoadError onRetry={loadData} />}
@@ -513,8 +467,8 @@ export default function WorkoutHubPage() {
             {/* ========== SCHEDULE TAB ========== */}
             {!loadError && activeTab === 'schedule' && (
                 <>
-                    {/* Today's activity — moved here when the /log screen was dissolved */}
-                    <TodayActivitySection />
+                    {/* What to do now comes first */}
+                    <UpNextCard onWorkoutTab />
 
                     {/* Week Navigation */}
                     <div
@@ -523,7 +477,8 @@ export default function WorkoutHubPage() {
                     >
                         <button
                             onClick={handlePrevWeek}
-                            className="w-10 h-10 flex items-center justify-center rounded-full transition-all"
+                            aria-label="Previous week"
+                            className="hit-area w-10 h-10 flex items-center justify-center rounded-full transition-all"
                             style={{ color: 'var(--color-text-muted)' }}
                             onMouseEnter={e => e.currentTarget.style.color = 'var(--color-text)'}
                             onMouseLeave={e => e.currentTarget.style.color = 'var(--color-text-muted)'}
@@ -535,7 +490,8 @@ export default function WorkoutHubPage() {
                         </span>
                         <button
                             onClick={handleNextWeek}
-                            className="w-10 h-10 flex items-center justify-center rounded-full transition-all"
+                            aria-label="Next week"
+                            className="hit-area w-10 h-10 flex items-center justify-center rounded-full transition-all"
                             style={{ color: 'var(--color-text-muted)' }}
                             onMouseEnter={e => e.currentTarget.style.color = 'var(--color-text)'}
                             onMouseLeave={e => e.currentTarget.style.color = 'var(--color-text-muted)'}
@@ -563,7 +519,7 @@ export default function WorkoutHubPage() {
                                 <button
                                     key={day.toString()}
                                     onClick={() => handleDayClick(day)}
-                                    className="p-3 text-center border-r last:border-r-0 transition-colors"
+                                    className="hit-area p-3 text-center border-r last:border-r-0 transition-colors"
                                     style={{
                                         borderColor: 'var(--color-border-light)',
                                         background: isToday(day) ? 'color-mix(in srgb, var(--color-primary) 8%, transparent)' : 'transparent',
@@ -643,14 +599,14 @@ export default function WorkoutHubPage() {
                                                                 <SessionTypeIcon
                                                                     type={session.session_type}
                                                                     className="w-4 h-4"
-                                                                    style={{ color: isDone ? 'var(--color-success)' : accent.color }}
+                                                                    style={{ color: isDone ? 'var(--color-success-text)' : accent.color }}
                                                                 />
                                                             </div>
                                                             <div className="min-w-0">
                                                                 <div className="flex items-center gap-1.5 mb-0.5">
                                                                     <span
                                                                         className="text-xs font-bold uppercase tracking-wider"
-                                                                        style={{ color: isDone ? 'var(--color-success)' : accent.color }}
+                                                                        style={{ color: isDone ? 'var(--color-success-text)' : accent.color }}
                                                                     >
                                                                         Program · Wk {session.week_number}
                                                                     </span>
@@ -663,7 +619,7 @@ export default function WorkoutHubPage() {
                                                                     {(session.scheduled_time ?? '12:00:00').slice(0, 5)}
                                                                     <span>·</span>
                                                                     {session.exercises?.length ?? 0} exercise{(session.exercises?.length ?? 0) !== 1 ? 's' : ''}
-                                                                    {isDone && <span className="ml-1" style={{ color: 'var(--color-success)' }}>Completed</span>}
+                                                                    {isDone && <span className="ml-1" style={{ color: 'var(--color-success-text)' }}>Completed</span>}
                                                                     {isSkipped && <span className="ml-1">Skipped</span>}
                                                                     {session.status === 'rescheduled' && <span className="ml-1" style={{ color: 'var(--chart-5)' }}>Rescheduled</span>}
                                                                 </div>
@@ -673,7 +629,7 @@ export default function WorkoutHubPage() {
                                                             <div className="flex items-center gap-2 flex-shrink-0">
                                                                 <button
                                                                     onClick={() => handleStartProgramSession(session)}
-                                                                    className="p-2 rounded-lg transition-colors"
+                                                                    className="hit-area p-2 rounded-lg transition-colors"
                                                                     style={{ background: 'var(--color-success)', color: 'white' }}
                                                                     title="Start"
                                                                 >
@@ -681,7 +637,7 @@ export default function WorkoutHubPage() {
                                                                 </button>
                                                                 <button
                                                                     onClick={() => { setReschedulingSession(session); setRescheduleDate(session.scheduled_date); setRescheduleTime((session.scheduled_time ?? '12:00:00').slice(0, 5)); }}
-                                                                    className="p-2 rounded-lg transition-colors"
+                                                                    className="hit-area p-2 rounded-lg transition-colors"
                                                                     style={{ background: 'var(--color-bg-subtle)', color: 'var(--color-text-muted)' }}
                                                                     title="Reschedule"
                                                                 >
@@ -689,7 +645,7 @@ export default function WorkoutHubPage() {
                                                                 </button>
                                                                 <button
                                                                     onClick={() => setSkipConfirmSession(session)}
-                                                                    className="p-2 rounded-lg transition-colors"
+                                                                    className="hit-area p-2 rounded-lg transition-colors"
                                                                     style={{ background: 'var(--color-bg-subtle)', color: 'var(--color-text-muted)' }}
                                                                     title="Skip"
                                                                 >
@@ -743,7 +699,7 @@ export default function WorkoutHubPage() {
                                                                 <Clock className="w-3 h-3" />
                                                                 {workout.scheduled_time.slice(0, 5)}
                                                                 {workout.status === 'completed' && (
-                                                                    <span className="ml-2" style={{ color: 'var(--color-success)' }}>Completed</span>
+                                                                    <span className="ml-2" style={{ color: 'var(--color-success-text)' }}>Completed</span>
                                                                 )}
                                                                 {workout.status === 'skipped' && (
                                                                     <span className="ml-2" style={{ color: 'var(--color-text-muted)' }}>Skipped</span>
@@ -755,7 +711,7 @@ export default function WorkoutHubPage() {
                                                         <div className="flex items-center gap-2">
                                                             <button
                                                                 onClick={() => handleStartWorkout(workout)}
-                                                                className="p-2 rounded-lg transition-colors"
+                                                                className="hit-area p-2 rounded-lg transition-colors"
                                                                 style={{ background: 'var(--color-success)', color: 'white' }}
                                                                 title="Start"
                                                             >
@@ -763,7 +719,7 @@ export default function WorkoutHubPage() {
                                                             </button>
                                                             <button
                                                                 onClick={() => openEditWorkout(workout)}
-                                                                className="p-2 rounded-lg transition-colors"
+                                                                className="hit-area p-2 rounded-lg transition-colors"
                                                                 style={{ background: 'var(--color-bg-subtle)', color: 'var(--color-text-muted)' }}
                                                                 title="Edit"
                                                             >
@@ -771,7 +727,7 @@ export default function WorkoutHubPage() {
                                                             </button>
                                                             <button
                                                                 onClick={() => handleSkip(workout.id)}
-                                                                className="p-2 rounded-lg transition-colors"
+                                                                className="hit-area p-2 rounded-lg transition-colors"
                                                                 style={{ background: 'var(--color-bg-subtle)', color: 'var(--color-text-muted)' }}
                                                                 title="Skip"
                                                             >
@@ -779,7 +735,7 @@ export default function WorkoutHubPage() {
                                                             </button>
                                                             <button
                                                                 onClick={() => handleDeleteScheduled(workout.id)}
-                                                                className="p-2 rounded-lg transition-colors"
+                                                                className="hit-area p-2 rounded-lg transition-colors"
                                                                 style={{ background: 'rgba(239,68,68,0.08)', color: '#f87171' }}
                                                                 title="Delete"
                                                             >
@@ -810,11 +766,11 @@ export default function WorkoutHubPage() {
                             className="p-4 rounded-2xl border"
                             style={{ background: 'color-mix(in srgb, var(--color-success) 6%, transparent)', borderColor: 'color-mix(in srgb, var(--color-success) 20%, transparent)' }}
                         >
-                            <div className="text-2xl font-black" style={{ color: 'var(--color-success)' }}>
+                            <div className="text-2xl font-black" style={{ color: 'var(--color-success-text)' }}>
                                 {scheduledWorkouts.filter(w => w.status === 'completed').length
                                  + programSessions.filter(s => s.status === 'completed').length}
                             </div>
-                            <div className="text-xs font-medium mt-0.5" style={{ color: 'var(--color-success)' }}>Done</div>
+                            <div className="text-xs font-medium mt-0.5" style={{ color: 'var(--color-success-text)' }}>Done</div>
                         </div>
                         <div
                             className="p-4 rounded-2xl border"
@@ -829,12 +785,37 @@ export default function WorkoutHubPage() {
                             className="p-4 rounded-2xl border"
                             style={{ background: 'var(--color-gold-muted)', borderColor: 'var(--color-gold-border)' }}
                         >
-                            <div className="text-2xl font-black" style={{ color: 'var(--color-gold)' }}>
+                            <div className="text-2xl font-black" style={{ color: 'var(--color-gold-text)' }}>
                                 {scheduledWorkouts.filter(w => w.status === 'scheduled').length}
                             </div>
-                            <div className="text-xs font-medium mt-0.5" style={{ color: 'var(--color-gold)' }}>Ad-hoc</div>
+                            <div className="text-xs font-medium mt-0.5" style={{ color: 'var(--color-gold-text)' }}>Ad-hoc</div>
                         </div>
                     </div>
+
+                    {/* Anything done outside a planned session */}
+                    <TodayActivitySection />
+
+                    {/* AI Coach CTA — same gold-tint banner as the Home coach strip */}
+                    <Link
+                        href="/coach"
+                        className="hit-area flex items-center justify-between px-3.5 py-3 transition-kinetic active:scale-[0.98] focus-ring"
+                        style={{
+                            background: 'color-mix(in srgb, var(--color-gold) 8%, transparent)',
+                            border: '1px solid color-mix(in srgb, var(--color-gold) 25%, transparent)',
+                            borderRadius: 'var(--radius-card)',
+                        }}
+                    >
+                        <div className="flex items-center gap-3">
+                            <div className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: 'var(--color-gold-muted)' }}>
+                                <Bot className="w-4 h-4" style={{ color: 'var(--color-gold-text)' }} aria-hidden="true" />
+                            </div>
+                            <div>
+                                <p className="font-bold text-sm leading-tight" style={{ color: 'var(--color-text)' }}>AI Coach</p>
+                                <p className="text-xs leading-tight" style={{ color: 'var(--color-text-secondary)' }}>Personalised plans &amp; weekly insights</p>
+                            </div>
+                        </div>
+                        <ChevronRight className="w-4 h-4 flex-shrink-0" style={{ color: 'var(--color-text-muted)' }} aria-hidden="true" />
+                    </Link>
                 </>
             )}
 
@@ -854,7 +835,7 @@ export default function WorkoutHubPage() {
                             <p className="text-sm mt-1" style={{ color: 'var(--color-text-muted)' }}>Create your own or browse Discover</p>
                             <button
                                 onClick={openCreateModal}
-                                className="inline-flex items-center gap-2 mt-4 px-4 py-2 rounded-xl font-medium transition-all"
+                                className="hit-area inline-flex items-center gap-2 mt-4 px-4 py-2 rounded-xl font-medium transition-all"
                                 style={{ background: 'var(--color-success)', color: 'white' }}
                             >
                                 <Plus className="w-4 h-4" /> Create Template
@@ -870,7 +851,7 @@ export default function WorkoutHubPage() {
                                                 className="p-2 rounded-xl flex-shrink-0"
                                                 style={{ background: 'var(--color-gold-muted)' }}
                                             >
-                                                <Dumbbell className="w-5 h-5" style={{ color: 'var(--color-gold)' }} />
+                                                <Dumbbell className="w-5 h-5" style={{ color: 'var(--color-gold-text)' }} />
                                             </div>
                                             <div className="min-w-0">
                                                 <h3 className="font-bold truncate" style={{ color: 'var(--color-text)' }}>
@@ -884,7 +865,7 @@ export default function WorkoutHubPage() {
                                         <div className="flex items-center gap-2 flex-shrink-0">
                                             <button
                                                 onClick={() => setPreviewTemplate(template)}
-                                                className="p-2 rounded-lg transition-colors"
+                                                className="hit-area p-2 rounded-lg transition-colors"
                                                 style={{ background: 'var(--color-bg-subtle)', color: 'var(--color-text-muted)' }}
                                                 title="Preview"
                                             >
@@ -892,7 +873,7 @@ export default function WorkoutHubPage() {
                                             </button>
                                             <button
                                                 onClick={() => { haptics.success(); router.push(`/workout/active/new?template=${template.id}`); }}
-                                                className="p-2 rounded-lg transition-colors"
+                                                className="hit-area p-2 rounded-lg transition-colors"
                                                 style={{ background: 'var(--color-success)', color: 'white' }}
                                                 title="Start workout"
                                             >
@@ -901,7 +882,7 @@ export default function WorkoutHubPage() {
                                             <div className="relative">
                                                 <button
                                                     onClick={() => setMenuOpen(menuOpen === template.id ? null : template.id)}
-                                                    className="p-2 rounded-lg transition-colors"
+                                                    className="hit-area p-2 rounded-lg transition-colors"
                                                     style={{ background: 'var(--color-bg-subtle)', color: 'var(--color-text-muted)' }}
                                                 >
                                                     <MoreVertical className="w-4 h-4" />
@@ -916,28 +897,28 @@ export default function WorkoutHubPage() {
                                                     >
                                                         <button
                                                             onClick={() => openEditModal(template)}
-                                                            className="w-full px-4 py-2 text-left text-sm flex items-center gap-2 transition-colors"
+                                                            className="hit-area w-full px-4 py-2 text-left text-sm flex items-center gap-2 transition-colors"
                                                             style={{ color: 'var(--color-text)' }}
                                                         >
                                                             <Edit2 className="w-4 h-4" /> Edit
                                                         </button>
                                                         <button
                                                             onClick={() => handleDuplicateTemplate(template)}
-                                                            className="w-full px-4 py-2 text-left text-sm flex items-center gap-2 transition-colors"
+                                                            className="hit-area w-full px-4 py-2 text-left text-sm flex items-center gap-2 transition-colors"
                                                             style={{ color: 'var(--color-text)' }}
                                                         >
                                                             <Copy className="w-4 h-4" /> Duplicate
                                                         </button>
                                                         <button
                                                             onClick={() => { setShareTemplate(template); setMenuOpen(null); }}
-                                                            className="w-full px-4 py-2 text-left text-sm flex items-center gap-2 transition-colors"
+                                                            className="hit-area w-full px-4 py-2 text-left text-sm flex items-center gap-2 transition-colors"
                                                             style={{ color: 'var(--color-text)' }}
                                                         >
                                                             <Share2 className="w-4 h-4" /> Send to partner
                                                         </button>
                                                         <button
                                                             onClick={() => handleDeleteTemplate(template.id)}
-                                                            className="w-full px-4 py-2 text-left text-sm flex items-center gap-2 transition-colors"
+                                                            className="hit-area w-full px-4 py-2 text-left text-sm flex items-center gap-2 transition-colors"
                                                             style={{ color: 'var(--color-danger)' }}
                                                         >
                                                             <Trash2 className="w-4 h-4" /> Delete
@@ -985,7 +966,7 @@ export default function WorkoutHubPage() {
                         <p className="text-sm mb-3" style={{ color: 'rgba(228,234,242,0.6)' }}>Start a workout without a template</p>
                         <button
                             onClick={() => { haptics.success(); router.push('/workout/active/new'); }}
-                            className="flex items-center justify-between w-full p-3 rounded-xl transition-all"
+                            className="hit-area flex items-center justify-between w-full p-3 rounded-xl transition-all"
                             style={{
                                 background: 'rgba(255,255,255,0.07)',
                                 border: '1px solid var(--color-gold-border)',
@@ -993,7 +974,7 @@ export default function WorkoutHubPage() {
                         >
                             <div className="flex items-center gap-3">
                                 <div className="p-2 rounded-lg" style={{ background: 'var(--color-gold-muted)' }}>
-                                    <Play className="w-4 h-4" style={{ color: 'var(--color-gold)' }} />
+                                    <Play className="w-4 h-4" style={{ color: 'var(--color-gold-text)' }} />
                                 </div>
                                 <span className="font-medium text-white">Empty Workout</span>
                             </div>
@@ -1026,7 +1007,7 @@ export default function WorkoutHubPage() {
                             <button
                                 onClick={loadAIRecommendations}
                                 disabled={aiLoading}
-                                className="flex items-center gap-1 px-3 py-1.5 text-sm font-medium rounded-lg disabled:opacity-50 transition-all"
+                                className="hit-area flex items-center gap-1 px-3 py-1.5 text-sm font-medium rounded-lg disabled:opacity-50 transition-all"
                                 style={{ background: 'var(--color-gold)', color: 'var(--color-navy)' }}
                             >
                                 {aiLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Zap className="w-4 h-4" />}
@@ -1058,8 +1039,8 @@ export default function WorkoutHubPage() {
                                             <h4 className="font-bold text-white">{rec.title}</h4>
                                             <button
                                                 onClick={() => handleSaveAIRecommendation(rec)}
-                                                className="p-1.5 rounded-lg transition-all"
-                                                style={{ background: 'var(--color-gold-muted)', color: 'var(--color-gold)' }}
+                                                className="hit-area p-1.5 rounded-lg transition-all"
+                                                style={{ background: 'var(--color-gold-muted)', color: 'var(--color-gold-text)' }}
                                                 title="Save to My Templates"
                                             >
                                                 <Copy className="w-4 h-4" />
@@ -1071,7 +1052,7 @@ export default function WorkoutHubPage() {
                                                 <span
                                                     key={i}
                                                     className="px-2 py-0.5 text-xs rounded"
-                                                    style={{ background: 'var(--color-gold-muted)', color: 'var(--color-gold)' }}
+                                                    style={{ background: 'var(--color-gold-muted)', color: 'var(--color-gold-text)' }}
                                                 >
                                                     {ex.name}
                                                 </span>
@@ -1100,10 +1081,10 @@ export default function WorkoutHubPage() {
                             <button
                                 key={cat.value}
                                 onClick={() => { haptics.tap(); setCategoryFilter(cat.value); }}
-                                className="flex-shrink-0 px-4 py-2 rounded-full text-sm font-medium transition-all"
+                                className="hit-area flex-shrink-0 px-4 py-2 rounded-full text-sm font-medium transition-all"
                                 style={
                                     categoryFilter === cat.value
-                                        ? { background: 'var(--color-primary)', color: 'white' }
+                                        ? { background: 'var(--color-primary-strong)', color: 'white' }
                                         : { background: 'var(--color-bg-subtle)', color: 'var(--color-text-muted)' }
                                 }
                             >
@@ -1135,7 +1116,7 @@ export default function WorkoutHubPage() {
                                                 style={{ background: template.is_featured ? 'var(--color-gold-muted)' : 'color-mix(in srgb, var(--color-primary) 10%, transparent)' }}
                                             >
                                                 {template.is_featured
-                                                    ? <Star className="w-5 h-5" style={{ color: 'var(--color-gold)' }} />
+                                                    ? <Star className="w-5 h-5" style={{ color: 'var(--color-gold-text)' }} />
                                                     : <Dumbbell className="w-5 h-5" style={{ color: 'var(--color-primary)' }} />
                                                 }
                                             </div>
@@ -1167,21 +1148,21 @@ export default function WorkoutHubPage() {
                                         <div className="flex items-center gap-2 flex-shrink-0">
                                             <button
                                                 onClick={() => setPreviewTemplate(template)}
-                                                className="p-2 rounded-lg transition-colors"
+                                                className="hit-area p-2 rounded-lg transition-colors"
                                                 style={{ background: 'var(--color-bg-subtle)', color: 'var(--color-text-muted)' }}
                                             >
                                                 <Eye className="w-4 h-4" />
                                             </button>
                                             <button
                                                 onClick={() => { haptics.success(); router.push(`/workout/active/new?template=${template.id}`); }}
-                                                className="p-2 rounded-lg"
+                                                className="hit-area p-2 rounded-lg"
                                                 style={{ background: 'var(--color-success)', color: 'white' }}
                                             >
                                                 <Play className="w-4 h-4" />
                                             </button>
                                             <button
                                                 onClick={() => handleCopyTemplate(template)}
-                                                className="p-2 rounded-lg transition-colors"
+                                                className="hit-area p-2 rounded-lg transition-colors"
                                                 style={
                                                     copiedId === template.id
                                                         ? { background: 'color-mix(in srgb, var(--color-success) 10%, transparent)', color: 'var(--color-success)' }
@@ -1233,7 +1214,7 @@ export default function WorkoutHubPage() {
                     style={{ background: 'var(--color-surface-elevated)', borderColor: 'var(--color-border-light)' }}
                 >
                     <div className="flex items-center gap-4">
-                        <div className="p-3 rounded-2xl" style={{ background: 'var(--color-primary)' }}>
+                        <div className="p-3 rounded-2xl" style={{ background: 'var(--color-primary-strong)' }}>
                             <Trophy className="w-6 h-6 text-white" />
                         </div>
                         <div>
@@ -1274,7 +1255,7 @@ export default function WorkoutHubPage() {
                             </div>
                             <button
                                 onClick={() => setPreviewTemplate(null)}
-                                className="p-2 rounded-lg"
+                                className="hit-area p-2 rounded-lg"
                                 style={{ color: 'var(--color-text-muted)' }}
                             >
                                 <X className="w-5 h-5" />
@@ -1316,15 +1297,15 @@ export default function WorkoutHubPage() {
                         >
                             <button
                                 onClick={() => setPreviewTemplate(null)}
-                                className="flex-1 py-3 rounded-xl font-bold transition-all"
+                                className="hit-area flex-1 py-3 rounded-xl font-bold transition-all"
                                 style={{ background: 'var(--color-bg-subtle)', color: 'var(--color-text)' }}
                             >
                                 Close
                             </button>
                             <button
                                 onClick={() => { haptics.success(); router.push(`/workout/active/new?template=${previewTemplate.id}`); }}
-                                className="flex-1 py-3 rounded-xl font-bold flex items-center justify-center gap-2 transition-all"
-                                style={{ background: 'var(--color-primary)', color: 'white' }}
+                                className="hit-area flex-1 py-3 rounded-xl font-bold flex items-center justify-center gap-2 transition-all"
+                                style={{ background: 'var(--color-primary-strong)', color: 'white' }}
                             >
                                 <Play className="w-5 h-5" /> Start Workout
                             </button>
@@ -1398,7 +1379,7 @@ export default function WorkoutHubPage() {
                                                     <button
                                                         key={idx}
                                                         onClick={() => addExercise(ex)}
-                                                        className="w-full px-4 py-2 text-left text-sm flex items-center gap-2 transition-colors"
+                                                        className="hit-area w-full px-4 py-2 text-left text-sm flex items-center gap-2 transition-colors"
                                                         style={{ color: 'var(--color-text)' }}
                                                         onMouseEnter={e => e.currentTarget.style.background = 'var(--color-bg-subtle)'}
                                                         onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
@@ -1412,8 +1393,8 @@ export default function WorkoutHubPage() {
                                     </div>
                                     <button
                                         onClick={() => addExercise()}
-                                        className="px-4 py-3 rounded-xl font-medium transition-all"
-                                        style={{ background: 'var(--color-primary)', color: 'white' }}
+                                        className="hit-area px-4 py-3 rounded-xl font-medium transition-all"
+                                        style={{ background: 'var(--color-primary-strong)', color: 'white' }}
                                     >
                                         <Plus className="w-5 h-5" />
                                     </button>
@@ -1463,7 +1444,7 @@ export default function WorkoutHubPage() {
                                             />
                                             <button
                                                 onClick={() => removeExercise(i)}
-                                                className="p-2 rounded-lg transition-colors"
+                                                className="hit-area p-2 rounded-lg transition-colors"
                                                 style={{ color: 'var(--color-danger)' }}
                                                 onMouseEnter={e => e.currentTarget.style.background = 'rgba(239,68,68,0.08)'}
                                                 onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
@@ -1478,7 +1459,7 @@ export default function WorkoutHubPage() {
                             <div className="flex gap-3 pt-4">
                                 <button
                                     onClick={() => setShowEditorModal(false)}
-                                    className="flex-1 py-3 rounded-xl font-bold transition-all"
+                                    className="hit-area flex-1 py-3 rounded-xl font-bold transition-all"
                                     style={{ background: 'var(--color-bg-subtle)', color: 'var(--color-text)' }}
                                 >
                                     Cancel
@@ -1486,8 +1467,8 @@ export default function WorkoutHubPage() {
                                 <button
                                     onClick={handleSaveTemplate}
                                     disabled={!formTitle.trim() || saving}
-                                    className="flex-1 py-3 rounded-xl font-bold flex items-center justify-center gap-2 disabled:opacity-50 transition-all"
-                                    style={{ background: 'var(--color-primary)', color: 'white' }}
+                                    className="hit-area flex-1 py-3 rounded-xl font-bold flex items-center justify-center gap-2 disabled:opacity-50 transition-all"
+                                    style={{ background: 'var(--color-primary-strong)', color: 'white' }}
                                 >
                                     {saving && <Loader2 className="w-4 h-4 animate-spin" />}
                                     {editingTemplate ? 'Save Changes' : 'Create Template'}
@@ -1534,7 +1515,7 @@ export default function WorkoutHubPage() {
                         </button>
                         <button
                             onClick={() => setSkipConfirmSession(null)}
-                            className="w-full py-3 rounded-xl font-semibold text-sm"
+                            className="hit-area w-full py-3 rounded-xl font-semibold text-sm"
                             style={{ color: 'var(--color-text-muted)' }}
                         >
                             Cancel
@@ -1634,7 +1615,7 @@ export default function WorkoutHubPage() {
                         <div className="flex gap-3">
                             <button
                                 onClick={closeEditWorkout}
-                                className="flex-1 py-3 rounded-xl font-bold text-sm"
+                                className="hit-area flex-1 py-3 rounded-xl font-bold text-sm"
                                 style={{ background: 'var(--color-bg-subtle)', color: 'var(--color-text-muted)' }}
                             >
                                 Cancel
@@ -1642,8 +1623,8 @@ export default function WorkoutHubPage() {
                             <button
                                 onClick={handleSaveEdit}
                                 disabled={editSaving || !editTitle.trim()}
-                                className="flex-1 py-3 rounded-xl font-bold text-sm disabled:opacity-50 flex items-center justify-center gap-2"
-                                style={{ background: 'var(--color-primary)', color: 'white' }}
+                                className="hit-area flex-1 py-3 rounded-xl font-bold text-sm disabled:opacity-50 flex items-center justify-center gap-2"
+                                style={{ background: 'var(--color-primary-strong)', color: 'white' }}
                             >
                                 {editSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Save'}
                             </button>
@@ -1705,7 +1686,7 @@ export default function WorkoutHubPage() {
                         <div className="flex gap-3">
                             <button
                                 onClick={() => { setReschedulingSession(null); setRescheduleDate(''); setRescheduleTime('12:00'); }}
-                                className="flex-1 py-3 rounded-xl font-bold text-sm"
+                                className="hit-area flex-1 py-3 rounded-xl font-bold text-sm"
                                 style={{ background: 'var(--color-bg-subtle)', color: 'var(--color-text-muted)' }}
                             >
                                 Cancel
@@ -1713,8 +1694,8 @@ export default function WorkoutHubPage() {
                             <button
                                 onClick={() => handleRescheduleSession(reschedulingSession)}
                                 disabled={!rescheduleDate}
-                                className="flex-1 py-3 rounded-xl font-bold text-sm disabled:opacity-50 transition-all"
-                                style={{ background: 'var(--color-primary)', color: 'white' }}
+                                className="hit-area flex-1 py-3 rounded-xl font-bold text-sm disabled:opacity-50 transition-all"
+                                style={{ background: 'var(--color-primary-strong)', color: 'white' }}
                             >
                                 Reschedule
                             </button>

@@ -117,7 +117,7 @@ export function SupplementModal({ supplement, onClose, onSaved }: SupplementModa
                             role="radio"
                             aria-checked={kind === k}
                             onClick={() => setKind(k)}
-                            className="py-2.5 rounded-xl text-sm font-bold capitalize transition-all"
+                            className="hit-area py-2.5 rounded-xl text-sm font-bold capitalize transition-all"
                             style={kind === k
                                 ? { background: 'var(--color-navy)', color: 'var(--color-gold)' }
                                 : { background: 'var(--color-bg-subtle)', color: 'var(--color-text-muted)', border: '1px solid var(--color-border-light)' }}
@@ -231,7 +231,7 @@ export function SupplementModal({ supplement, onClose, onSaved }: SupplementModa
                                                     type="button"
                                                     onClick={() => setTimes(prev => prev.filter((_, idx) => idx !== i))}
                                                     aria-label="Remove time"
-                                                    className="p-2 rounded-full text-[var(--color-text-muted)] hover:bg-[var(--color-surface-elevated)]"
+                                                    className="hit-area p-2 rounded-full text-[var(--color-text-muted)] hover:bg-[var(--color-surface-elevated)]"
                                                 >
                                                     <X className="w-4 h-4" aria-hidden="true" />
                                                 </button>
@@ -242,7 +242,7 @@ export function SupplementModal({ supplement, onClose, onSaved }: SupplementModa
                                 <button
                                     type="button"
                                     onClick={() => setTimes(prev => [...prev, '20:00'])}
-                                    className="mt-2 text-xs font-bold flex items-center gap-1"
+                                    className="hit-area mt-2 text-xs font-bold flex items-center gap-1"
                                     style={{ color: 'var(--color-primary)' }}
                                 >
                                     <Plus className="w-3.5 h-3.5" aria-hidden="true" /> Add another time
@@ -260,9 +260,9 @@ export function SupplementModal({ supplement, onClose, onSaved }: SupplementModa
                                             aria-label={key}
                                             aria-pressed={daysOfWeek.includes(key)}
                                             onClick={() => toggleDay(key)}
-                                            className="flex-1 py-2 rounded-lg text-xs font-bold transition-all"
+                                            className="hit-area flex-1 py-2 rounded-lg text-xs font-bold transition-all"
                                             style={daysOfWeek.includes(key)
-                                                ? { background: 'var(--color-primary)', color: 'white' }
+                                                ? { background: 'var(--color-primary-strong)', color: 'white' }
                                                 : { background: 'var(--color-surface-elevated)', color: 'var(--color-text-muted)', border: '1px solid var(--color-border-light)' }}
                                         >
                                             {label}
@@ -316,7 +316,7 @@ export function SupplementModal({ supplement, onClose, onSaved }: SupplementModa
                 <button
                     type="submit"
                     disabled={saving || !name.trim()}
-                    className="w-full py-3.5 bg-[var(--color-primary)] text-white font-bold rounded-xl hover:opacity-90 transition-opacity disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2 shadow-lg shadow-[var(--color-primary)]/20"
+                    className="w-full py-3.5 bg-[var(--color-primary-strong)] text-white font-bold rounded-xl hover:opacity-90 transition-opacity disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2 shadow-lg shadow-[var(--color-primary)]/20"
                 >
                     {saving ? (
                         <>
@@ -331,7 +331,7 @@ export function SupplementModal({ supplement, onClose, onSaved }: SupplementModa
                     )}
                 </button>
 
-                <p className="text-[11px] leading-snug text-center" style={{ color: 'var(--color-text-muted)' }}>
+                <p className="text-xs leading-snug text-center" style={{ color: 'var(--color-text-muted)' }}>
                     For personal tracking only — not medical advice. Follow your prescriber&apos;s directions.
                 </p>
             </form>

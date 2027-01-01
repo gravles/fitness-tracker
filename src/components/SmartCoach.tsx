@@ -39,7 +39,7 @@ export function SmartCoach({ tip, onWeeklyAnalysis, stagger }: SmartCoachProps) 
                     {onWeeklyAnalysis && (
                         <button
                             onClick={onWeeklyAnalysis}
-                            className="mt-1.5 flex items-center gap-1.5 text-xs font-semibold text-[var(--color-primary)] hover:underline focus-ring rounded"
+                            className="mt-1 min-h-[44px] flex items-center gap-1.5 text-sm font-semibold text-[var(--color-primary)] focus-ring rounded"
                         >
                             <ChartNoAxesColumn className="w-3.5 h-3.5" aria-hidden="true" />
                             {t.dashboard.weeklyAnalysis}

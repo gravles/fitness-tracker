@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { Mic, Camera, Barcode, Keyboard, ChefHat, Heart, Loader2, Brain, Users, Check } from 'lucide-react';
+import { createPortal } from 'react-dom';
 import { toast } from 'sonner';
 import { useLanguage } from '@/components/LanguageProvider';
 import { Modal } from '@/components/ui';
@@ -11,6 +12,7 @@ import { BarcodeScanner } from '@/components/BarcodeScanner';
 import { TextLogModal } from '@/components/TextLogModal';
 import { MenuScanner } from '@/components/MenuScanner';
 import { FoodSelector } from '@/components/FoodSelector';
+import { ReviewSheet } from '@/components/kinetic/eat/ReviewSheet';
 import { WorkoutChatModal } from '@/components/WorkoutChatModal';
 import { appendFoodItems, mutateDailyLog, addWorkout, syncMovement, FoodItem, FoodSource } from '@/lib/api';
 import { asNewEntry } from '@/lib/food-ops';
@@ -70,6 +72,8 @@ export function EatCapture({ dateStr, requestedAction = null, onActionHandled, o
   const [voiceSignal, setVoiceSignal] = useState(0);
   const [voiceBusy, setVoiceBusy] = useState(false);
   const [loadingAI, setLoadingAI] = useState(false);
+  // Anything the AI read goes past the user before it is logged
+  const [review, setReview] = useState<{ items: FoodItem[]; source: FoodSource; heard?: string; drinks: number } | null>(null);
   const partners = useActivePartners();
   // Session-scoped on purpose: "eating with" resets when you leave the screen
   const [eatingWithIds, setEatingWithIds] = useState<string[]>([]);
@@ -129,19 +133,13 @@ export function EatCapture({ dateStr, requestedAction = null, onActionHandled, o
       return;
     }
     if (intent.intent === 'log_food') {
-      if (intent.data?.items) {
-        let alcoholAdded = 0;
-        const items = intent.data.items.map(i => {
-          if (i.alcohol_units) alcoholAdded += i.alcohol_units;
-          return i;
+      if (intent.data?.items?.length) {
+        setReview({
+          items: intent.data.items,
+          source: 'voice',
+          heard: intent.original,
+          drinks: intent.data.items.reduce((sum, i) => sum + (i.alcohol_units || 0), 0),
         });
-        if (!await logItems(items, 'voice')) return;
-        if (alcoholAdded > 0) {
-          await addDrinks(alcoholAdded);
-          toast.success(`Added: ${items.map(i => i.name).join(', ')} (and +${alcoholAdded} standard drinks)`);
-        } else {
-          toast.success(`Added: ${items.map(i => i.name).join(', ')}`);
-        }
       } else if (intent.data?.item) {
         await appendNote(intent.data.item);
         toast('Voice text added to the day note (no items detected)');
@@ -167,7 +165,7 @@ export function EatCapture({ dateStr, requestedAction = null, onActionHandled, o
       {partners.length > 0 && (
         <div className="mb-2">
           <div className="flex items-center flex-wrap gap-1.5">
-            <span className="text-[11px] font-bold" style={{ color: 'var(--color-text-muted)' }}>
+            <span className="text-xs font-bold" style={{ color: 'var(--color-text-muted)' }}>
               {t.partner.logShare.eatingWith}:
             </span>
             {partners.map(p => {
@@ -177,7 +175,7 @@ export function EatCapture({ dateStr, requestedAction = null, onActionHandled, o
                   key={p.id}
                   aria-pressed={on}
                   onClick={() => setEatingWithIds(ids => on ? ids.filter(id => id !== p.id) : [...ids, p.id])}
-                  className="flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border transition-kinetic focus-ring"
+                  className="hit-area flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold border transition-kinetic focus-ring"
                   style={on
                     ? { background: 'var(--color-gold-muted)', borderColor: 'var(--color-gold)', color: 'var(--color-gold-text)' }
                     : { background: 'transparent', borderColor: 'var(--color-border)', color: 'var(--color-text-muted)' }}
@@ -189,7 +187,7 @@ export function EatCapture({ dateStr, requestedAction = null, onActionHandled, o
             })}
           </div>
           {eatingWithIds.length > 0 && (
-            <p className="mt-1 text-[10px]" style={{ color: 'var(--color-text-muted)' }}>{t.partner.logShare.eatingWithHint}</p>
+            <p className="mt-1 text-xs" style={{ color: 'var(--color-text-muted)' }}>{t.partner.logShare.eatingWithHint}</p>
           )}
         </div>
       )}
@@ -229,7 +227,7 @@ export function EatCapture({ dateStr, requestedAction = null, onActionHandled, o
         ))}
       </div>
       {voiceBusy && (
-        <p role="status" className="mt-1.5 text-center text-[10px] font-bold" style={{ color: 'var(--color-gold-text)' }}>
+        <p role="status" className="mt-1.5 text-center text-xs font-bold" style={{ color: 'var(--color-gold-text)' }}>
           {t.nutrition.listening}
         </p>
       )}
@@ -255,21 +253,18 @@ export function EatCapture({ dateStr, requestedAction = null, onActionHandled, o
                 clearTimeout(timeoutId);
                 const data = await res.json();
                 if (!res.ok) throw new Error(data.error || `Server error ${res.status}`);
-                const saved = await logItems([{
-                  name: data.name || 'Scanned Meal',
-                  portion_estimate: data.portion_estimate,
-                  calories: data.calories,
-                  protein: data.protein,
-                  carbs: data.carbs,
-                  fat: data.fat,
-                }], 'photo');
-                if (!saved) return;
-                if (data.alcohol_units && data.alcohol_units > 0) {
-                  await addDrinks(data.alcohol_units);
-                  toast.success(`Logged '${data.name}' and added +${data.alcohol_units} standard drinks.`);
-                } else {
-                  toast.success(`Logged '${data.name}'`);
-                }
+                setReview({
+                  source: 'photo',
+                  drinks: data.alcohol_units || 0,
+                  items: [{
+                    name: data.name || 'Scanned Meal',
+                    portion_estimate: data.portion_estimate,
+                    calories: data.calories,
+                    protein: data.protein,
+                    carbs: data.carbs,
+                    fat: data.fat,
+                  }],
+                });
               } catch (err) {
                 clearTimeout(timeoutId);
                 console.error(err);
@@ -311,6 +306,28 @@ export function EatCapture({ dateStr, requestedAction = null, onActionHandled, o
         }}
       />
 
+      {review && (
+        <ReviewSheet
+          items={review.items}
+          heard={review.heard}
+          drinks={review.drinks}
+          onClose={() => setReview(null)}
+          onConfirm={async (items, drinks) => {
+            const { source } = review;
+            setReview(null);
+            if (items.length && !await logItems(items, source)) return;
+            try {
+              if (drinks > 0) await addDrinks(drinks);
+            } catch (e) {
+              console.error(e);
+              toast.error("The food is logged, but the drinks weren't. Add them under Day details.");
+              return;
+            }
+            toast.success([items.map(i => i.name).join(', '), drinks > 0 ? `${drinks} drink${drinks === 1 ? '' : 's'}` : ''].filter(Boolean).join(' + ') + ' logged');
+          }}
+        />
+      )}
+
       {showMenu && (
         <MenuScanner
           onClose={() => setShowMenu(false)}
@@ -351,14 +368,16 @@ export function EatCapture({ dateStr, requestedAction = null, onActionHandled, o
         }}
       />
 
-      {loadingAI && (
+      {loadingAI && createPortal(
         <div
+          role="status"
           className="fixed inset-0 z-[200] flex flex-col items-center justify-center"
           style={{ background: 'color-mix(in srgb, var(--color-bg) 85%, transparent)', backdropFilter: 'blur(4px)', color: 'var(--color-primary)' }}
         >
           <Brain className="w-8 h-8 animate-pulse mb-2" aria-hidden="true" />
           <p className="text-sm font-bold animate-pulse">{t.nutrition.analyzingFood}</p>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );

@@ -77,14 +77,14 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
                         <div className="flex gap-3 pt-1">
                             <button
                                 onClick={() => handle(false)}
-                                className="flex-1 py-3 rounded-xl font-bold text-sm transition-all focus-ring"
+                                className="hit-area flex-1 py-3 rounded-xl font-bold text-sm transition-all focus-ring"
                                 style={{ background: 'var(--color-bg-subtle)', color: 'var(--color-text-muted)' }}
                             >
                                 Cancel
                             </button>
                             <button
                                 onClick={() => handle(true)}
-                                className="flex-1 py-3 rounded-xl font-bold text-sm transition-all active:scale-95 focus-ring"
+                                className="hit-area flex-1 py-3 rounded-xl font-bold text-sm transition-all active:scale-95 focus-ring"
                                 style={{
                                     background: state.danger ? 'var(--color-danger)' : 'var(--color-navy)',
                                     color: state.danger ? 'white' : 'var(--color-gold)',

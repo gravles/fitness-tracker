@@ -5,7 +5,7 @@ import { getNewlyEarnedBadges } from '@/lib/gamification';
 import { haptics } from '@/lib/haptics';
 
 /**
- * Check for newly earned badges and award them, with a toast per unlock.
+ * Check for newly earned badges and award them.
  * Extracted from the old DailyLogForm save path so every writer (Eat feed,
  * Workout tab, wellness check-in) keeps gamification alive. Never throws.
  */
@@ -27,9 +27,11 @@ export async function checkAndAwardBadges(): Promise<void> {
             proteinGoal: settings?.target_protein || undefined,
         }, alreadyEarned);
         await Promise.all(newBadges.map(b => awardBadge(b.id)));
-        if (newBadges.length > 0) haptics.success();
+        // Award quietly unless XP is switched on in /more: a pop-up would cover Undo
+        if (newBadges.length === 0 || localStorage.getItem('kinetic.showXpRow') !== 'true') return;
+        haptics.success();
         newBadges.forEach(b =>
-            toast.success(`${b.icon} Badge unlocked: ${b.name}!`, { duration: 5000 })
+            toast.success(`Badge unlocked: ${b.name}!`, { duration: 5000 })
         );
     } catch (e) {
         console.error('Badge check failed', e);

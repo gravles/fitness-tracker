@@ -31,10 +31,10 @@ export function StatTile({
     <Card onClick={onClick} stagger={stagger} padding="sm" aria-label={ariaLabel}>
       <div className="flex items-center gap-1.5 mb-1.5">
         <Icon className="w-4 h-4 shrink-0" style={{ color: iconColor }} aria-hidden="true" />
-        <span className="text-[11px] font-medium text-[var(--color-text-muted)] truncate">{label}</span>
+        <span className="text-xs font-medium text-[var(--color-text-muted)] truncate">{label}</span>
       </div>
       <p className="text-base font-semibold text-[var(--color-text)] tabular-nums leading-tight">{value}</p>
-      {sub && <p className="text-[11px] text-[var(--color-text-muted)] mt-0.5">{sub}</p>}
+      {sub && <p className="text-xs text-[var(--color-text-muted)] mt-0.5">{sub}</p>}
       {children}
     </Card>
   );

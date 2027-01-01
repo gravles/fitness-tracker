@@ -65,15 +65,15 @@ export function TextLogModal({ isOpen, onClose, onProcessed, onWorkoutRequest }:
             <div className="flex gap-3 mt-4">
                 <button
                     onClick={onClose}
-                    className="flex-1 py-3 text-[var(--color-text-muted)] font-bold hover:bg-[var(--color-bg-subtle)] rounded-xl transition-colors focus-ring"
+                    className="hit-area flex-1 py-3 text-[var(--color-text-muted)] font-bold hover:bg-[var(--color-bg-subtle)] rounded-xl transition-colors focus-ring"
                     disabled={loading}
                 >
                     Cancel
                 </button>
                 <button
                     onClick={handleProcess}
-                    className="flex-1 py-3 text-white rounded-xl font-bold shadow-lg disabled:opacity-50 transition-all active:scale-95 focus-ring"
-                    style={{ background: 'var(--color-primary)' }}
+                    className="hit-area flex-1 py-3 text-white rounded-xl font-bold shadow-lg disabled:opacity-50 transition-all active:scale-95 focus-ring"
+                    style={{ background: 'var(--color-primary-strong)' }}
                     disabled={loading || !text.trim()}
                 >
                     {loading ? <Loader2 className="w-5 h-5 animate-spin mx-auto" aria-hidden="true" /> : 'Process'}

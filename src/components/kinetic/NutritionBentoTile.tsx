@@ -40,12 +40,12 @@ export function NutritionBentoTile({ todayLog, settings }: Props) {
     >
       <div className="flex justify-between items-baseline">
         <p
-          className="text-[10px] font-bold uppercase"
+          className="text-xs font-bold uppercase"
           style={{ letterSpacing: '0.1em', color: 'var(--color-gold-text)' }}
         >
           {t.nutrition.title}
         </p>
-        <Link href="/nutrition" className="text-[10px] font-bold text-[var(--color-primary)] focus-ring rounded whitespace-nowrap">
+        <Link href="/nutrition" className="hit-area text-xs font-bold text-[var(--color-primary)] focus-ring rounded whitespace-nowrap">
           {t.goalTracker.logNow}
         </Link>
       </div>
@@ -64,10 +64,10 @@ export function NutritionBentoTile({ todayLog, settings }: Props) {
       />
 
       <div className="flex justify-between">
-        <span className="text-[11px] font-bold tabular-nums" style={{ color: 'var(--chart-1)' }}>
+        <span className="text-xs font-bold tabular-nums" style={{ color: 'var(--chart-1)' }}>
           {protein}g <span className="font-normal text-[var(--color-text-muted)]">prot</span>
         </span>
-        <span className="text-[11px] font-bold tabular-nums" style={{ color: 'var(--chart-2)' }}>
+        <span className="text-xs font-bold tabular-nums" style={{ color: 'var(--chart-2)' }}>
           {calories.toLocaleString()} <span className="font-normal text-[var(--color-text-muted)]">kcal</span>
         </span>
       </div>

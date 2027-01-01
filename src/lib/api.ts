@@ -890,6 +890,19 @@ export async function saveNutritionPrefs(prefs: NutritionPrefs): Promise<void> {
     await updateSettings({ nutrition_prefs: prefs } as any);
 }
 
+/** What was eaten on each recent day, for suggesting the usuals. */
+export async function getFoodHistory(since: string): Promise<{ date: string; food_items: FoodItem[] | null }[]> {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) throw new Error('Not authenticated');
+    const { data, error } = await supabase
+        .from('daily_logs')
+        .select('date, food_items')
+        .eq('user_id', session.user.id)
+        .gte('date', since);
+    if (error) throw error;
+    return data ?? [];
+}
+
 export async function getRecentFoods(limit = 1000) {
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) throw new Error('Not authenticated');

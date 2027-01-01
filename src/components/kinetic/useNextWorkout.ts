@@ -47,6 +47,7 @@ export function useNextWorkout() {
     hasShort,
     resume: () => go('/workout/active/new'),
     start: (short = false) => go(workout ? sessionHref(workout, short) : '/workout/active/new'),
+    startEmpty: () => go('/workout/active/new'),
     openSchedule: () => go('/schedule'),
   };
 }

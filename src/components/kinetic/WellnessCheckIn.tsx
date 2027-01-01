@@ -79,7 +79,7 @@ export function WellnessCheckIn({ stagger }: { stagger?: number }) {
     <>
       <button
         onClick={() => setOpen(true)}
-        className="w-full flex items-center justify-between px-3.5 py-3 text-left animate-in focus-ring transition-kinetic active:scale-[0.99]"
+        className="hit-area w-full flex items-center justify-between px-3.5 py-3 text-left animate-in focus-ring transition-kinetic active:scale-[0.99]"
         style={{
           background: 'var(--color-surface-elevated)',
           border: '1px solid var(--color-border-light)',
@@ -92,7 +92,7 @@ export function WellnessCheckIn({ stagger }: { stagger?: number }) {
           <HeartPulse className="w-4 h-4 shrink-0" style={{ color: loggedToday ? 'var(--chart-2)' : 'var(--color-gold-text)' }} aria-hidden="true" />
           <div className="min-w-0">
             <p className="text-[13px] font-bold text-[var(--color-text)]">Wellness check-in</p>
-            <p className="text-[11px] truncate" style={{ color: 'var(--color-text-muted)' }}>
+            <p className="text-xs truncate" style={{ color: 'var(--color-text-muted)' }}>
               {loggedToday ? 'Logged for today — tap to update' : 'Mood, stress, habits & a note for today'}
             </p>
           </div>
@@ -108,7 +108,7 @@ export function WellnessCheckIn({ stagger }: { stagger?: number }) {
             onClick={save}
             disabled={saving}
             className="w-full py-3.5 rounded-full text-sm font-bold text-white transition-kinetic active:scale-[0.98] disabled:opacity-60 focus-ring"
-            style={{ background: 'var(--color-primary)', boxShadow: '0 6px 20px rgba(91, 156, 246, 0.3)' }}
+            style={{ background: 'var(--color-primary-strong)', boxShadow: '0 6px 20px rgba(91, 156, 246, 0.3)' }}
           >
             {saving ? 'Saving…' : 'Save check-in'}
           </button>

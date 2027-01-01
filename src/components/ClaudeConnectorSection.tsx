@@ -93,7 +93,7 @@ export function ClaudeConnectorSection() {
             {/* New key URL reveal */}
             {newKeyUrl && (
                 <div className="p-4 rounded-xl border-2 space-y-3" style={{ background: 'rgba(34,197,94,0.05)', borderColor: 'rgba(34,197,94,0.3)' }}>
-                    <p className="text-xs font-bold" style={{ color: 'var(--color-success)' }}>
+                    <p className="text-xs font-bold" style={{ color: 'var(--color-success-text)' }}>
                         Key generated — copy your MCP URL below. It won&apos;t be shown again.
                     </p>
                     <div className="flex gap-2 items-stretch">
@@ -109,11 +109,11 @@ export function ClaudeConnectorSection() {
                         </div>
                         <button
                             onClick={copyUrl}
-                            className="px-3 rounded-xl flex-shrink-0 transition-all"
+                            className="hit-area px-3 rounded-xl flex-shrink-0 transition-all"
                             style={{
                                 background: copied ? 'rgba(34,197,94,0.1)' : 'var(--color-bg-subtle)',
                                 border: `1px solid ${copied ? 'rgba(34,197,94,0.3)' : 'var(--color-border)'}`,
-                                color: copied ? 'var(--color-success)' : 'var(--color-text-muted)',
+                                color: copied ? 'var(--color-success-text)' : 'var(--color-text-muted)',
                             }}
                             title="Copy URL"
                         >
@@ -148,7 +148,7 @@ export function ClaudeConnectorSection() {
                             </div>
                             <button
                                 onClick={() => revokeKey(key.id)}
-                                className="p-2 rounded-lg transition-all"
+                                className="hit-area p-2 rounded-lg transition-all"
                                 style={{ color: 'var(--color-danger)', background: 'rgba(239,68,68,0.08)' }}
                                 title="Revoke key"
                             >
@@ -163,10 +163,10 @@ export function ClaudeConnectorSection() {
             <button
                 onClick={generateKey}
                 disabled={generating}
-                className="w-full py-3 rounded-xl font-bold flex items-center justify-center gap-2 transition-all active:scale-[0.98] disabled:opacity-60 border"
+                className="hit-area w-full py-3 rounded-xl font-bold flex items-center justify-center gap-2 transition-all active:scale-[0.98] disabled:opacity-60 border"
                 style={
                     keys.length === 0
-                        ? { background: 'var(--color-primary)', color: 'white', borderColor: 'transparent' }
+                        ? { background: 'var(--color-primary-strong)', color: 'white', borderColor: 'transparent' }
                         : { background: 'transparent', borderColor: 'var(--color-border)', color: 'var(--color-text-muted)' }
                 }
             >
@@ -186,13 +186,13 @@ export function ClaudeConnectorSection() {
                 </p>
                 <div className="grid grid-cols-2 gap-x-4 gap-y-1">
                     <div className="space-y-1">
-                        <p className="text-[10px] font-bold uppercase tracking-widest" style={{ color: 'var(--color-primary)' }}>Read</p>
+                        <p className="text-xs font-bold uppercase tracking-widest" style={{ color: 'var(--color-primary)' }}>Read</p>
                         {READ_TOOLS.map(t => (
                             <p key={t} className="text-xs" style={{ color: 'var(--color-text-muted)' }}>{t}</p>
                         ))}
                     </div>
                     <div className="space-y-1">
-                        <p className="text-[10px] font-bold uppercase tracking-widest" style={{ color: 'var(--color-gold)' }}>Write</p>
+                        <p className="text-xs font-bold uppercase tracking-widest" style={{ color: 'var(--color-gold-text)' }}>Write</p>
                         {WRITE_TOOLS.map(t => (
                             <p key={t} className="text-xs" style={{ color: 'var(--color-text-muted)' }}>{t}</p>
                         ))}

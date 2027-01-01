@@ -201,7 +201,7 @@ export function VoiceInput({ onIntentDetected, startSignal = 0, customTrigger, o
                 onClick={toggleListening}
                 disabled={isProcessing}
                 className={`p-4 rounded-full transition-all shadow-lg ${isListening ? 'bg-red-500 animate-pulse text-white' : ''} ${isProcessing ? 'opacity-50' : ''}`}
-                style={!isListening ? { background: 'var(--color-primary)', color: 'white' } : undefined}
+                style={!isListening ? { background: 'var(--color-primary-strong)', color: 'white' } : undefined}
             >
                 {isProcessing ? <Loader2 className="w-6 h-6 animate-spin" /> : isListening ? <MicOff className="w-6 h-6" /> : <Mic className="w-6 h-6" />}
             </button>

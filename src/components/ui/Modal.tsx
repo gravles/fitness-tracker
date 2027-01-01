@@ -1,6 +1,7 @@
 'use client';
 
 import { ReactNode, useEffect, useId, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 
 type Size = 'sm' | 'md' | 'lg';
@@ -36,6 +37,9 @@ const FOCUSABLE =
 
 /** Track nested modals so body scroll unlocks only when the last one closes. */
 let scrollLockCount = 0;
+
+/** Open dialogs, topmost last: only the top one answers Escape and traps Tab. */
+const openStack: string[] = [];
 
 /**
  * Shared accessible modal shell: role="dialog", aria-modal, Escape-to-close,
@@ -84,10 +88,17 @@ export function Modal({
     };
   }, [isOpen]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    openStack.push(titleId);
+    return () => { openStack.splice(openStack.lastIndexOf(titleId), 1); };
+  }, [isOpen, titleId]);
+
   // Escape + focus trap
   useEffect(() => {
     if (!isOpen) return;
     function handleKeyDown(e: KeyboardEvent) {
+      if (openStack[openStack.length - 1] !== titleId) return;
       if (e.key === 'Escape' && dismissible) {
         e.stopPropagation();
         onClose();
@@ -121,11 +132,13 @@ export function Modal({
     // handle Escape themselves and stopPropagation to keep the modal open.
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, dismissible, onClose]);
+  }, [isOpen, dismissible, onClose, titleId]);
 
-  if (!isOpen) return null;
+  if (!isOpen || typeof document === 'undefined') return null;
 
-  return (
+  // Rendered on <body>: a blurred or transformed ancestor (the capture bar, the
+  // nav) would otherwise trap the sheet inside itself
+  return createPortal(
     <div
       className={`fixed inset-0 flex justify-center bg-black/60 backdrop-blur-sm ${
         sheet ? 'items-end sm:items-center' : 'items-center p-6'
@@ -166,6 +179,7 @@ export function Modal({
         )}
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

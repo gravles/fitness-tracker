@@ -204,7 +204,7 @@ export function ScheduleWorkoutModal({
                     <button
                         type="submit"
                         disabled={saving || !title.trim()}
-                        className="w-full py-3.5 bg-[var(--color-primary)] text-white font-bold rounded-xl hover:opacity-90 transition-opacity disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2 shadow-lg shadow-[var(--color-primary)]/20"
+                        className="w-full py-3.5 bg-[var(--color-primary-strong)] text-white font-bold rounded-xl hover:opacity-90 transition-opacity disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2 shadow-lg shadow-[var(--color-primary)]/20"
                     >
                         {saving ? (
                             <>

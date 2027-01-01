@@ -113,7 +113,7 @@ export function ProgramReviewModal({ program, onClose, onScheduled }: Props) {
                 className="flex-shrink-0 flex items-center gap-3 px-4 py-3 border-b"
                 style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface-elevated)' }}
             >
-                <button onClick={onClose} className="p-2 rounded-xl transition-all active:scale-90" style={{ color: 'var(--color-text-muted)' }}>
+                <button onClick={onClose} className="hit-area p-2 rounded-xl transition-all active:scale-90" style={{ color: 'var(--color-text-muted)' }}>
                     <X className="w-5 h-5" />
                 </button>
                 <div className="flex-1 min-w-0">
@@ -124,8 +124,8 @@ export function ProgramReviewModal({ program, onClose, onScheduled }: Props) {
                 </div>
                 <button
                     onClick={() => setShowSchedulePanel(true)}
-                    className="flex items-center gap-1.5 px-3 py-2 rounded-xl font-bold text-sm transition-all active:scale-95"
-                    style={{ background: 'var(--color-primary)', color: 'white' }}
+                    className="hit-area flex items-center gap-1.5 px-3 py-2 rounded-xl font-bold text-sm transition-all active:scale-95"
+                    style={{ background: 'var(--color-primary-strong)', color: 'white' }}
                 >
                     <CalendarDays className="w-4 h-4" />
                     Schedule
@@ -248,7 +248,7 @@ export function ProgramReviewModal({ program, onClose, onScheduled }: Props) {
                         <div className="flex-1 p-4 space-y-3 overflow-y-auto">
                             {editMessages.length === 0 && (
                                 <div className="py-8 text-center space-y-3">
-                                    <Sparkles className="w-10 h-10 mx-auto" style={{ color: 'var(--color-gold)' }} />
+                                    <Sparkles className="w-10 h-10 mx-auto" style={{ color: 'var(--color-gold-text)' }} />
                                     <p className="font-bold" style={{ color: 'var(--color-text)' }}>Edit your program with AI</p>
                                     <p className="text-sm" style={{ color: 'var(--color-text-muted)' }}>
                                         Describe what you&apos;d like to change and the AI will modify the program for you.
@@ -263,7 +263,7 @@ export function ProgramReviewModal({ program, onClose, onScheduled }: Props) {
                                             <button
                                                 key={s}
                                                 onClick={() => setEditInput(s)}
-                                                className="w-full text-left text-xs p-2.5 rounded-xl border transition-all active:scale-95"
+                                                className="hit-area w-full text-left text-xs p-2.5 rounded-xl border transition-all active:scale-95"
                                                 style={{ background: 'var(--color-bg-subtle)', borderColor: 'var(--color-border)', color: 'var(--color-text-muted)' }}
                                             >
                                                 &ldquo;{s}&rdquo;
@@ -280,7 +280,7 @@ export function ProgramReviewModal({ program, onClose, onScheduled }: Props) {
                                     >
                                         {msg.role === 'user'
                                             ? <User className="w-3.5 h-3.5 text-white" />
-                                            : <Bot className="w-3.5 h-3.5" style={{ color: 'var(--color-gold)' }} />
+                                            : <Bot className="w-3.5 h-3.5" style={{ color: 'var(--color-gold-text)' }} />
                                         }
                                     </div>
                                     <div
@@ -298,7 +298,7 @@ export function ProgramReviewModal({ program, onClose, onScheduled }: Props) {
                             {editLoading && (
                                 <div className="flex gap-2">
                                     <div className="w-7 h-7 rounded-full flex items-center justify-center" style={{ background: 'var(--color-gold-muted)' }}>
-                                        <Bot className="w-3.5 h-3.5" style={{ color: 'var(--color-gold)' }} />
+                                        <Bot className="w-3.5 h-3.5" style={{ color: 'var(--color-gold-text)' }} />
                                     </div>
                                     <div className="px-3 py-2 rounded-2xl" style={{ background: 'var(--color-surface-elevated)' }}>
                                         <Loader2 className="w-4 h-4 animate-spin" style={{ color: 'var(--color-text-muted)' }} />
@@ -327,8 +327,8 @@ export function ProgramReviewModal({ program, onClose, onScheduled }: Props) {
                                 <button
                                     onClick={handleAIEdit}
                                     disabled={!editInput.trim() || editLoading}
-                                    className="p-3 rounded-xl transition-all active:scale-95 disabled:opacity-40"
-                                    style={{ background: 'var(--color-primary)', color: 'white' }}
+                                    className="hit-area p-3 rounded-xl transition-all active:scale-95 disabled:opacity-40"
+                                    style={{ background: 'var(--color-primary-strong)', color: 'white' }}
                                 >
                                     <Send className="w-4 h-4" />
                                 </button>
@@ -370,19 +370,19 @@ export function ProgramReviewModal({ program, onClose, onScheduled }: Props) {
                         {/* Preview */}
                         <div className="p-4 rounded-2xl space-y-2" style={{ background: 'var(--color-bg-subtle)' }}>
                             <div className="flex items-center gap-2">
-                                <Check className="w-4 h-4" style={{ color: 'var(--color-success)' }} />
+                                <Check className="w-4 h-4" style={{ color: 'var(--color-success-text)' }} />
                                 <span className="text-sm font-medium" style={{ color: 'var(--color-text)' }}>
                                     {totalSessions} sessions added to your calendar
                                 </span>
                             </div>
                             <div className="flex items-center gap-2">
-                                <Check className="w-4 h-4" style={{ color: 'var(--color-success)' }} />
+                                <Check className="w-4 h-4" style={{ color: 'var(--color-success-text)' }} />
                                 <span className="text-sm font-medium" style={{ color: 'var(--color-text)' }}>
                                     Runs {startDate ? format(new Date(startDate + 'T00:00:00'), 'MMM d') : '—'} → {endDateStr}
                                 </span>
                             </div>
                             <div className="flex items-center gap-2">
-                                <Check className="w-4 h-4" style={{ color: 'var(--color-success)' }} />
+                                <Check className="w-4 h-4" style={{ color: 'var(--color-success-text)' }} />
                                 <span className="text-sm font-medium" style={{ color: 'var(--color-text)' }}>
                                     Exercises pre-loaded in each session
                                 </span>
@@ -393,7 +393,7 @@ export function ProgramReviewModal({ program, onClose, onScheduled }: Props) {
                             onClick={handleSchedule}
                             disabled={scheduling || !startDate}
                             className="w-full py-4 rounded-2xl font-bold flex items-center justify-center gap-2 disabled:opacity-60 transition-all active:scale-[0.98]"
-                            style={{ background: 'var(--color-primary)', color: 'white' }}
+                            style={{ background: 'var(--color-primary-strong)', color: 'white' }}
                         >
                             {scheduling
                                 ? <><Loader2 className="w-5 h-5 animate-spin" /> Scheduling…</>

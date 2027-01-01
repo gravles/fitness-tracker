@@ -45,8 +45,8 @@ export function DateNavigator({ date, setDate }: DateNavigatorProps) {
                     aria-label="Pick a date"
                 />
                 <span
-                    className="text-[10px] font-bold tracking-widest uppercase"
-                    style={{ color: isToday ? 'var(--color-gold)' : 'var(--color-text-muted)' }}
+                    className="text-xs font-bold tracking-widest uppercase"
+                    style={{ color: isToday ? 'var(--color-gold-text)' : 'var(--color-text-muted)' }}
                 >
                     {isToday ? 'Today' : format(date, 'EEEE')}
                 </span>

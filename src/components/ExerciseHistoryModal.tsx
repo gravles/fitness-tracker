@@ -43,7 +43,7 @@ export function ExerciseHistoryModal({ exerciseName, onClose }: Props) {
                         </div>
                         <p className="text-xs text-[var(--color-text-muted)] mt-0.5">Past 10 sessions</p>
                     </div>
-                    <button onClick={onClose} aria-label="Close" className="p-2 rounded-full hover:bg-[var(--color-bg-subtle)] transition-colors focus-ring">
+                    <button onClick={onClose} aria-label="Close" className="hit-area p-2 rounded-full hover:bg-[var(--color-bg-subtle)] transition-colors focus-ring">
                         <X className="w-5 h-5 text-[var(--color-text-muted)]" aria-hidden="true" />
                     </button>
                 </div>

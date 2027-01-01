@@ -349,7 +349,7 @@ export default function SettingsPage() {
                                     key={g.id}
                                     type="button"
                                     onClick={() => setProfile({ ...profile, fitnessGoal: g.id })}
-                                    className="p-3 rounded-xl text-left transition-all"
+                                    className="hit-area p-3 rounded-xl text-left transition-all"
                                     style={{
                                         background: profile.fitnessGoal === g.id ? 'var(--color-gold-muted)' : 'var(--color-bg-subtle)',
                                         border: `1.5px solid ${profile.fitnessGoal === g.id ? 'var(--color-gold)' : 'var(--color-border)'}`,
@@ -377,7 +377,7 @@ export default function SettingsPage() {
                                         localStorage.setItem('fitness_unit_pref', u);
                                         try { await updateSettings({ weight_unit: u }); } catch { /* ignore */ }
                                     }}
-                                    className="flex-1 py-2.5 text-sm font-bold transition-all"
+                                    className="hit-area flex-1 py-2.5 text-sm font-bold transition-all"
                                     style={
                                         profile.weightUnit === u
                                             ? { background: 'var(--color-navy)', color: 'var(--color-gold)' }
@@ -395,7 +395,7 @@ export default function SettingsPage() {
                     onClick={handleSaveProfile}
                     disabled={savingProfile}
                     className="w-full py-3.5 rounded-xl font-bold flex items-center justify-center gap-2 transition-all active:scale-[0.98] disabled:opacity-60"
-                    style={{ background: 'var(--color-primary)', color: 'white' }}
+                    style={{ background: 'var(--color-primary-strong)', color: 'white' }}
                 >
                     {savingProfile ? <Loader2 className="animate-spin w-5 h-5" /> : <><Save className="w-4 h-4" /> {t.settings.profile.saveProfile}</>}
                 </button>
@@ -411,7 +411,7 @@ export default function SettingsPage() {
                         className="p-1.5 rounded-lg"
                         style={{ background: 'var(--color-gold-muted)' }}
                     >
-                        <Target className="w-4 h-4" style={{ color: 'var(--color-gold)' }} />
+                        <Target className="w-4 h-4" style={{ color: 'var(--color-gold-text)' }} />
                     </div>
                     <h2
                         className="font-bold text-lg"
@@ -478,7 +478,7 @@ export default function SettingsPage() {
                             <button
                                 key={value}
                                 onClick={() => setTheme(value)}
-                                className="flex flex-col items-center gap-1.5 py-3 rounded-xl border transition-all"
+                                className="hit-area flex flex-col items-center gap-1.5 py-3 rounded-xl border transition-all"
                                 style={{
                                     background: theme === value ? 'var(--color-navy)' : 'var(--color-bg-subtle)',
                                     borderColor: theme === value ? 'var(--color-gold)' : 'var(--color-border)',
@@ -507,7 +507,7 @@ export default function SettingsPage() {
                                 key={value}
                                 type="button"
                                 onClick={() => setLang(value)}
-                                className="flex-1 py-2.5 text-sm font-bold transition-all"
+                                className="hit-area flex-1 py-2.5 text-sm font-bold transition-all"
                                 style={
                                     lang === value
                                         ? { background: 'var(--color-navy)', color: 'var(--color-gold)' }
@@ -535,15 +535,15 @@ export default function SettingsPage() {
                             <button
                                 key={opt.value}
                                 onClick={() => setTargets(t => ({ ...t, streakType: opt.value }))}
-                                className="p-3 rounded-xl text-left transition-all"
+                                className="hit-area p-3 rounded-xl text-left transition-all"
                                 style={{
-                                    background: targets.streakType === opt.value ? 'var(--color-primary)' : 'var(--color-bg-subtle)',
+                                    background: targets.streakType === opt.value ? 'var(--color-primary-strong)' : 'var(--color-bg-subtle)',
                                     border: `1px solid ${targets.streakType === opt.value ? 'var(--color-primary)' : 'var(--color-border)'}`,
-                                    color: targets.streakType === opt.value ? 'white' : 'var(--color-text)',
+                                    color: targets.streakType === opt.value ? '#fff' : 'var(--color-text)',
                                 }}
                             >
                                 <p className="font-bold text-sm">{opt.label}</p>
-                                <p className="text-[11px] opacity-75 mt-0.5">{opt.desc}</p>
+                                <p className="text-xs mt-0.5">{opt.desc}</p>
                             </button>
                         ))}
                     </div>
@@ -559,7 +559,10 @@ export default function SettingsPage() {
                     </div>
                     <button
                         onClick={() => setTargets({ ...targets, enableCycle: !targets.enableCycle })}
-                        className="w-12 h-6 rounded-full transition-colors relative"
+                        role="switch"
+                        aria-checked={!!targets.enableCycle}
+                        aria-label="Cycle tracking"
+                        className="hit-area w-12 h-6 rounded-full transition-colors"
                         style={{
                             background: targets.enableCycle ? 'var(--color-gold)' : 'var(--color-bg-subtle)',
                             border: `1px solid ${targets.enableCycle ? 'var(--color-gold)' : 'var(--color-border)'}`,
@@ -597,7 +600,7 @@ export default function SettingsPage() {
                                 {habit}
                                 <button
                                     onClick={() => setTargets({ ...targets, habits: targets.habits.filter(h => h !== habit) })}
-                                    className="transition-colors"
+                                    className="hit-area transition-colors"
                                     style={{ color: 'var(--color-text-muted)' }}
                                     onMouseEnter={e => e.currentTarget.style.color = 'var(--color-danger)'}
                                     onMouseLeave={e => e.currentTarget.style.color = 'var(--color-text-muted)'}
@@ -664,7 +667,7 @@ export default function SettingsPage() {
                                 {item}
                                 <button
                                     onClick={() => setTargets({ ...targets, equipment: targets.equipment.filter(e => e !== item) })}
-                                    className="transition-colors"
+                                    className="hit-area transition-colors"
                                     style={{ color: 'var(--color-primary)' }}
                                 >
                                     <span className="sr-only">Remove</span>×
@@ -713,7 +716,7 @@ export default function SettingsPage() {
                                         setTargets({ ...targets, equipment: [...targets.equipment, s] });
                                     }
                                 }}
-                                className="px-3 py-1 rounded-full border text-xs font-bold whitespace-nowrap transition-all"
+                                className="hit-area px-3 py-1 rounded-full border text-xs font-bold whitespace-nowrap transition-all"
                                 style={{
                                     borderColor: 'var(--color-border)',
                                     color: 'var(--color-text-muted)',
@@ -757,7 +760,7 @@ export default function SettingsPage() {
                     </div>
                     <button
                         onClick={() => setShowGoalWizard(true)}
-                        className="px-4 py-2 rounded-xl font-bold text-sm flex-shrink-0 transition-all active:scale-95"
+                        className="hit-area px-4 py-2 rounded-xl font-bold text-sm flex-shrink-0 transition-all active:scale-95"
                         style={{ background: 'var(--color-gold)', color: 'var(--color-navy)' }}
                     >
                         {t.common.start}
@@ -802,7 +805,7 @@ export default function SettingsPage() {
                         className="p-4 rounded-xl font-bold flex items-center justify-center gap-2 border transition-all"
                         style={{
                             background: 'var(--color-gold-muted)',
-                            color: 'var(--color-gold)',
+                            color: 'var(--color-gold-text)',
                             borderColor: 'var(--color-gold-border)',
                         }}
                     >
@@ -813,7 +816,7 @@ export default function SettingsPage() {
                         className="p-4 rounded-xl font-bold flex items-center justify-center gap-2 border transition-all sm:col-span-2"
                         style={{
                             background: 'rgba(34,197,94,0.06)',
-                            color: 'var(--color-success)',
+                            color: 'var(--color-success-text)',
                             borderColor: 'rgba(34,197,94,0.15)',
                         }}
                     >
@@ -839,8 +842,8 @@ export default function SettingsPage() {
                         {/* webcal:// subscribe link */}
                         <a
                             href={webcalUrl ?? '#'}
-                            className="flex items-center justify-center gap-2 w-full py-3 rounded-xl font-bold text-sm transition-all active:scale-[0.98]"
-                            style={{ background: 'var(--color-primary)', color: 'white' }}
+                            className="hit-area flex items-center justify-center gap-2 w-full py-3 rounded-xl font-bold text-sm transition-all active:scale-[0.98]"
+                            style={{ background: 'var(--color-primary-strong)', color: 'white' }}
                         >
                             <CalendarDays className="w-4 h-4" />
                             {t.settings.calendar.subscribe}
@@ -860,11 +863,11 @@ export default function SettingsPage() {
                             </div>
                             <button
                                 onClick={copyCalendarUrl}
-                                className="px-3 py-2.5 rounded-xl flex-shrink-0 transition-all"
+                                className="hit-area px-3 py-2.5 rounded-xl flex-shrink-0 transition-all"
                                 style={{
                                     background: calendarCopied ? 'rgba(34,197,94,0.1)' : 'var(--color-bg-subtle)',
                                     border: `1px solid ${calendarCopied ? 'rgba(34,197,94,0.3)' : 'var(--color-border)'}`,
-                                    color: calendarCopied ? 'var(--color-success)' : 'var(--color-text-muted)',
+                                    color: calendarCopied ? 'var(--color-success-text)' : 'var(--color-text-muted)',
                                 }}
                                 title="Copy URL"
                             >
@@ -904,7 +907,7 @@ export default function SettingsPage() {
                                 <provider.icon className="w-6 h-6" style={{ color: 'var(--color-primary)' }} aria-hidden="true" />
                                 <div>
                                     <p className="font-bold text-sm text-[var(--color-text)]">{provider.name}</p>
-                                    <p className="text-xs" style={{ color: connected ? 'var(--color-success)' : 'var(--color-text-muted)' }}>
+                                    <p className="text-xs" style={{ color: connected ? 'var(--color-success-text)' : 'var(--color-text-muted)' }}>
                                         {connected ? t.settings.integrations.connected : provider.desc}
                                     </p>
                                 </div>
@@ -938,7 +941,7 @@ export default function SettingsPage() {
                                             setIntegrations(prev => prev.filter(i => i.provider !== provider.id));
                                             toast.success(`${provider.name} disconnected`);
                                         }}
-                                        className="px-3 py-1.5 rounded-lg text-xs font-bold transition-all"
+                                        className="hit-area px-3 py-1.5 rounded-lg text-xs font-bold transition-all"
                                         style={{ color: 'var(--color-danger)', background: 'rgba(239,68,68,0.08)' }}
                                     >
                                         {t.settings.integrations.disconnect}
@@ -946,8 +949,8 @@ export default function SettingsPage() {
                                 ) : (
                                     <a
                                         href={provider.authUrl}
-                                        className="px-3 py-1.5 rounded-lg text-xs font-bold transition-all"
-                                        style={{ background: 'var(--color-primary)', color: 'white' }}
+                                        className="hit-area px-3 py-1.5 rounded-lg text-xs font-bold transition-all"
+                                        style={{ background: 'var(--color-primary-strong)', color: 'white' }}
                                     >
                                         {t.settings.integrations.connect}
                                     </a>
@@ -1000,7 +1003,7 @@ export default function SettingsPage() {
                 {/* In-app workout partners */}
                 <Link
                     href="/partner"
-                    className="flex items-center justify-between p-3 rounded-xl transition-all hover:shadow-md"
+                    className="hit-area flex items-center justify-between p-3 rounded-xl transition-all hover:shadow-md"
                     style={{ background: 'var(--color-gold-muted)', border: '1px solid var(--color-gold-border)' }}
                 >
                     <div>
@@ -1046,7 +1049,7 @@ export default function SettingsPage() {
                                     setPartners(prev => prev.filter(x => x.id !== p.id));
                                     toast.success('Partner removed');
                                 }}
-                                className="p-2 rounded-lg transition-all"
+                                className="hit-area p-2 rounded-lg transition-all"
                                 style={{ color: 'var(--color-danger)', background: 'rgba(239,68,68,0.08)' }}
                             >
                                 <Trash2 className="w-4 h-4" />
@@ -1078,6 +1081,7 @@ export default function SettingsPage() {
                             />
                             <button
                                 id="add-partner-btn"
+                                aria-label="Add partner"
                                 disabled={!newPartnerEmail.includes('@') || addingPartner}
                                 onClick={async () => {
                                     setAddingPartner(true);
@@ -1092,7 +1096,7 @@ export default function SettingsPage() {
                                     } finally { setAddingPartner(false); }
                                 }}
                                 className="px-4 py-3 rounded-xl font-bold text-sm disabled:opacity-40 transition-all"
-                                style={{ background: 'var(--color-primary)', color: 'white' }}
+                                style={{ background: 'var(--color-primary-strong)', color: 'white' }}
                             >
                                 {addingPartner ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
                             </button>

@@ -186,7 +186,7 @@ export function WorkoutSpotter({ onSetDetected }: WorkoutSpotterProps) {
             return (
                 <div
                     className="flex items-center gap-2 px-3 py-2 rounded-full text-xs font-semibold"
-                    style={{ background: 'rgba(234,179,8,0.1)', color: 'var(--color-gold)', border: '1px solid rgba(234,179,8,0.3)' }}
+                    style={{ background: 'rgba(234,179,8,0.1)', color: 'var(--color-gold-text)', border: '1px solid rgba(234,179,8,0.3)' }}
                     title="Voice spotter requires Chrome or Safari"
                 >
                     Voice spotter not supported in this browser — use Chrome or Safari
@@ -196,7 +196,7 @@ export function WorkoutSpotter({ onSetDetected }: WorkoutSpotterProps) {
         return (
             <button
                 onClick={() => setIsActive(true)}
-                className="flex items-center gap-2 text-white px-4 py-2 rounded-full font-bold shadow-lg hover:scale-105 transition-transform"
+                className="hit-area flex items-center gap-2 text-white px-4 py-2 rounded-full font-bold shadow-lg hover:scale-105 transition-transform"
                 style={{ background: 'var(--color-navy)' }}
             >
                 <div className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
@@ -232,7 +232,7 @@ export function WorkoutSpotter({ onSetDetected }: WorkoutSpotterProps) {
                 <div className="flex items-center gap-2">
                     <button
                         onClick={() => { setIsActive(false); window.speechSynthesis.cancel(); }}
-                        className="p-2 bg-white/10 rounded-full hover:bg-white/20 text-[var(--color-danger)] border border-white/10"
+                        className="hit-area p-2 bg-white/10 rounded-full hover:bg-white/20 text-[var(--color-danger)] border border-white/10"
                         title="Stop Spotter"
                     >
                         <StopCircle className="w-6 h-6" />

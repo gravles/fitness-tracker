@@ -71,7 +71,7 @@ export function TrophyCase({ earnedBadges: initialBadges, onBadgesUpdated }: Tro
                 <button
                     onClick={syncBadges}
                     disabled={syncing}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all active:scale-95"
+                    className="hit-area flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all active:scale-95"
                     style={{ background: 'var(--color-bg-subtle)', color: 'var(--color-text-muted)' }}
                 >
                     {syncing
@@ -100,9 +100,9 @@ export function TrophyCase({ earnedBadges: initialBadges, onBadgesUpdated }: Tro
                                 {badge.name}
                             </h4>
                             {isUnlocked ? (
-                                <p className="text-[10px] font-medium mt-1" style={{ color: 'var(--color-gold)' }}>Unlocked!</p>
+                                <p className="text-xs font-medium mt-1" style={{ color: 'var(--color-gold-text)' }}>Unlocked!</p>
                             ) : (
-                                <p className="text-[10px] text-[var(--color-text-muted)] mt-1">{badge.description}</p>
+                                <p className="text-xs text-[var(--color-text-muted)] mt-1">{badge.description}</p>
                             )}
                         </div>
                     );

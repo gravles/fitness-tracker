@@ -3,15 +3,16 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { format, parseISO, isValid } from 'date-fns';
+import { format, parseISO, isValid, subDays } from 'date-fns';
 import { CalendarRange } from 'lucide-react';
 import { toast } from 'sonner';
 import {
-  getDailyLog, saveFoodOp, getWorkouts, getSettings, addFavoriteFood,
+  getDailyLog, saveFoodOp, getWorkouts, getSettings, addFavoriteFood, getFoodHistory,
   DailyLog, FoodItem, Workout, UserSettings, isAuthError,
 } from '@/lib/api';
 import { foodTotals } from '@/lib/food-merge';
 import { applyFoodOp, asNewEntry, EntryGoneError, type FoodOp } from '@/lib/food-ops';
+import { rankUsuals, type FoodDay } from '@/lib/usuals';
 import { MutationQueue } from '@/lib/queue';
 import { SYNCED_EVENT } from '@/components/SyncManager';
 import { getPlannedMealsForRange, logPlannedMealAsEaten, skipPlannedMeal, PlannedMeal } from '@/lib/meal-plan-api';
@@ -24,6 +25,7 @@ import { FoodItemEditModal } from '@/components/daily-log/FoodItemEditModal';
 import { GoalChips, buildGoalChips } from '@/components/kinetic/eat/GoalChips';
 import { Timeline, FeedEntry } from '@/components/kinetic/eat/Timeline';
 import { EatCapture, CaptureAction } from '@/components/kinetic/eat/EatCapture';
+import { Usuals } from '@/components/kinetic/eat/Usuals';
 import { DayDetailsCard } from '@/components/kinetic/eat/DayDetailsCard';
 import { LoadError } from '@/components/ui';
 import { ShareToPartnerSheet } from '@/components/ShareToPartnerSheet';
@@ -56,6 +58,7 @@ export default function EatPage() {
   /** The day `log` belongs to; until it matches the viewed day, nothing is shown as empty */
   const [loadedDate, setLoadedDate] = useState<string | null>(null);
   const [queued, setQueued] = useState<FoodOp[]>([]);
+  const [history, setHistory] = useState<FoodDay[]>([]);
   const [shareTarget, setShareTarget] = useState<{ itemType: SharedItemType; payload: SharedPayload } | null>(null);
   const hasPartner = useActivePartners().length > 0;
 
@@ -106,6 +109,10 @@ export default function EatPage() {
     return () => window.removeEventListener(SYNCED_EVENT, loadDay);
   }, [loadDay]);
 
+  useEffect(() => {
+    getFoodHistory(format(subDays(new Date(), 28), 'yyyy-MM-dd')).then(setHistory, e => console.error('No usuals available', e));
+  }, []);
+
   const dayLoaded = loadedDate === dateStr;
   const dayLog = dayLoaded ? log : null;
 
@@ -143,6 +150,16 @@ export default function EatPage() {
     haptics.success();
     toast.success(dateStr === todayStr ? `Added another '${item.name}'` : `Added '${item.name}' to today`, {
       action: { label: 'Undo', onClick: () => commit({ kind: 'remove', date: todayStr, target: copy }, "Couldn't undo") },
+    });
+    checkAndAwardBadges();
+  }
+
+  async function handleLogUsual(item: FoodItem) {
+    haptics.success();
+    const entry: FoodItem = { ...asNewEntry(item, dateStr), source: 'manual' };
+    if (!await commit({ kind: 'append', date: dateStr, items: [entry] }, "Couldn't log that")) return;
+    toast.success(`Logged ${item.name}`, {
+      action: { label: 'Undo', onClick: () => commit({ kind: 'remove', date: dateStr, target: entry }, "Couldn't undo") },
     });
     checkAndAwardBadges();
   }
@@ -267,6 +284,13 @@ export default function EatPage() {
     movementDone: !!dayLog?.movement_completed,
     labels: { protein: t.nutrition.protein, calories: t.nutrition.calories, movement: t.dashboard.movement },
   });
+  const now = new Date();
+  const today = format(now, 'yyyy-MM-dd');
+  const usuals = rankUsuals(history, {
+    today,
+    hour: dateStr === today ? now.getHours() + now.getMinutes() / 60 : null,
+    already: foodItems,
+  });
   const goalsMet = chips.filter(c => c.met).length;
 
   return (
@@ -280,12 +304,12 @@ export default function EatPage() {
         </h1>
         <div className="flex items-center gap-3">
           <span className="text-xs font-bold" style={{ color: 'var(--color-text-secondary)' }}>
-            {format(date, 'EEE MMM d')} · {goalsMet} of 3 goals
+            {goalsMet} of 3 goals
           </span>
           {/* Meal planning entry point — labeled so it reads as "plan", not "calendar" */}
           <Link
             href="/nutrition/planner"
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-kinetic focus-ring"
+            className="hit-area flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-kinetic focus-ring"
             style={{ background: 'var(--color-gold-muted)', border: '1px solid var(--color-gold-border)', color: 'var(--color-gold-text)' }}
             aria-label="Open meal planner"
           >
@@ -308,6 +332,8 @@ export default function EatPage() {
           <div className="mb-4">
             <GoalChips chips={chips} />
           </div>
+
+          <Usuals items={usuals} onLog={handleLogUsual} />
 
           {waiting.length > 0 && (
             <p role="status" className="mb-3 text-xs font-semibold" style={{ color: 'var(--color-gold-text)' }}>

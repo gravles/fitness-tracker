@@ -43,7 +43,7 @@ export function KineticNav() {
         className="tap-target focus-ring rounded-full px-3"
       >
         <span
-          className="text-[11px] tracking-wide transition-colors duration-200"
+          className="text-xs tracking-wide transition-colors duration-200"
           style={{
             fontWeight: active ? 700 : 500,
             color: active ? 'var(--color-gold-text)' : 'var(--color-text-muted)',

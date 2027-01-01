@@ -71,12 +71,12 @@ export function HabitStrip({ logs }: Props) {
             aria-label={`${format(date, 'EEEE')}: ${s.label} — open day`}
             className="flex flex-col items-center gap-1 tap-target focus-ring rounded-xl"
           >
-            <span className="text-[9px] font-semibold" style={{ color: 'var(--color-text-muted)' }}>
+            <span className="text-xs font-semibold" style={{ color: 'var(--color-text-muted)' }}>
               {format(date, 'EEEEE')}
             </span>
             <span
               aria-hidden="true"
-              className="w-[26px] h-[26px] rounded-full flex items-center justify-center text-[10px]"
+              className="w-[26px] h-[26px] rounded-full flex items-center justify-center text-xs"
               style={{ background: s.bg, border: `1px solid ${s.border}`, color: s.color }}
             >
               {s.glyph}
