@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The widget's key cannot be decrypted on another phone; it reconnects instead -->
+<full-backup-content>
+    <exclude domain="sharedpref" path="quick_log.xml" />
+    <exclude domain="sharedpref" path="quick_log_key.xml" />
+</full-backup-content>

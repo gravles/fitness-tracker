@@ -1,6 +1,7 @@
 import { supabase } from './supabase';
 import { subDays, format, parseISO } from 'date-fns';
 import { applyFoodOp, foodPatch, loggedAtFor, type FoodOp } from './food-ops';
+import { refreshWidget } from './quick-log-widget';
 import { hasFood } from './nutrition-status';
 
 /** How a food item was captured — stamped at log time; legacy items have neither field. */
@@ -242,11 +243,13 @@ export async function mutateDailyLog(
 }
 
 /** Apply a food change now, without queueing. Used directly by the offline replay. */
-export function runFoodOp(op: FoodOp): Promise<DailyLog | null> {
-    return mutateDailyLog(op.date, current => {
+export async function runFoodOp(op: FoodOp): Promise<DailyLog | null> {
+    const log = await mutateDailyLog(op.date, current => {
         const items = applyFoodOp(current?.food_items ?? [], op);
         return items ? foodPatch(current, items) : null;
     });
+    refreshWidget();
+    return log;
 }
 
 /** Apply a food change, or keep it on the phone and sync later when offline. */
